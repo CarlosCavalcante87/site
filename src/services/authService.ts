@@ -194,34 +194,16 @@ export async function sendFirebasePasswordReset(emailOrUser?: string): Promise<s
     ? normalizeAdminEmail(emailOrUser.trim())
     : OWNER_RECOVERY_EMAIL;
 
+  // Segurança: NUNCA criar conta com senha padrão. Apenas envia o e-mail de redefinição.
   try {
-    // 1. Ensure user account is provisioned in Firebase Auth so reset email is dispatched
-    try {
-      const currentPass = getAdminPassword().trim() || 'admin123';
-      await createUserWithEmailAndPassword(auth, targetEmail, currentPass);
-    } catch (provisionErr: unknown) {
-      const code = (provisionErr as { code?: string })?.code;
-      // If user already exists (auth/email-already-in-use), this is expected
-      if (code !== 'auth/email-already-in-use') {
-        console.warn('Notice during user provision before reset:', provisionErr);
-      }
-    }
-
-    // 2. Dispatch password reset email via Firebase Auth
     await sendPasswordResetEmail(auth, targetEmail);
     return targetEmail;
   } catch (err: unknown) {
     const code = (err as { code?: string })?.code;
     if (code === 'auth/user-not-found') {
-      try {
-        const currentPass = getAdminPassword().trim() || 'admin123';
-        await createUserWithEmailAndPassword(auth, targetEmail, currentPass);
-        await sendPasswordResetEmail(auth, targetEmail);
-        return targetEmail;
-      } catch (createErr) {
-        console.warn('Could not auto-provision account before reset:', createErr);
-        throw err;
-      }
+      throw new Error(
+        'Não existe conta de e-mail e senha para este endereço no Firebase. Entre com o Google ou crie o usuário em Firebase Console > Authentication.'
+      );
     }
     throw err;
   }

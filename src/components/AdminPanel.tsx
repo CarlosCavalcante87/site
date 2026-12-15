@@ -209,6 +209,7 @@ import { BannerGuideModal } from './BannerGuideModal';
 import { WhatsAppIcon } from './WhatsAppButton';
 import {
   loginWithFirebaseAuth,
+  loginWithGoogleAuth,
   registerAdminWithFirebaseAuth,
   logoutFirebaseAuth,
   getFriendlyAuthErrorMessage,
@@ -517,6 +518,25 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   const [isLoggingIn, setIsLoggingIn] = useState(false);
 
   // Complete Login Routine
+  const handleGoogleLogin = async () => {
+    setLoginError(null);
+    setIsLoggingIn(true);
+    try {
+      const gUser = await loginWithGoogleAuth();
+      if (!isAuthorizedAdmin(gUser)) {
+        await logoutFirebaseAuth();
+        setLoginError('Esta conta Google não é de administrador.');
+        return;
+      }
+      await completeLoginSuccess(gUser, 'Google');
+    } catch (err: unknown) {
+      const code = (err as { code?: string })?.code || '';
+      setLoginError(getFriendlyAuthErrorMessage(code) || 'Não foi possível entrar com o Google.');
+    } finally {
+      setIsLoggingIn(false);
+    }
+  };
+
   const completeLoginSuccess = async (user: FirebaseUser | null, method: string) => {
     recordSuccessfulLogin(loginUser, method);
     setAdminSession(true);
@@ -1655,7 +1675,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     const passwordEval = evaluatePasswordStrength(loginPassword);
 
     return (
-      <div className="max-w-md mx-auto px-4 py-8 sm:py-12">
+      <div className="max-w-xl w-full mx-auto px-4 py-8 sm:py-12">
         <div className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm text-left">
           {/* Header */}
           <div className="text-center mb-6">
@@ -1729,7 +1749,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   Recuperação de Acesso do Administrador
                 </h3>
                 <p className="text-[11px] text-slate-600 mt-1 leading-relaxed">
-                  Redefina sua senha imediatamente usando seu <strong>PIN Master secreto</strong> ou solicite o envio de link por e-mail.
+                  Receba por e-mail o link para criar uma nova senha, ou entre direto com a conta Google do administrador.
                 </p>
               </div>
 
@@ -1807,132 +1827,19 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 </button>
               </form>
 
-              {/* 2. Emergency Master PIN Instant Reset Drawer */}
-              <div className="border border-amber-200/80 bg-amber-50/50 rounded-2xl p-4">
-                <button
-                  type="button"
-                  onClick={() => setShowPinRecovery(!showPinRecovery)}
-                  className="w-full flex items-center justify-between text-left cursor-pointer group"
-                >
-                  <div className="flex items-center gap-2">
-                    <div className="w-7 h-7 rounded-lg bg-amber-500 text-slate-950 flex items-center justify-center font-bold shrink-0">
-                      <KeyRound className="w-3.5 h-3.5" />
-                    </div>
-                    <div>
-                      <h4 className="text-xs font-bold text-slate-900 group-hover:text-amber-700 transition-colors">
-                        Precisa de acesso imediato sem esperar o e-mail?
-                      </h4>
-                      <p className="text-[10px] text-slate-500">
-                        Redefinir senha instantaneamente via PIN Master secreto
-                      </p>
-                    </div>
-                  </div>
-                  <span className="text-xs font-bold text-amber-700 ml-2">
-                    {showPinRecovery ? '▲ Fechar' : '▼ Abrir'}
-                  </span>
-                </button>
-
-                {showPinRecovery && (
-                  <form onSubmit={handleEmergencyPinReset} className="mt-4 pt-3 border-t border-amber-200/60 space-y-3">
-                    {pinRecoverySuccess && (
-                      <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-800 flex items-center gap-2">
-                        <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                        <span>{pinRecoverySuccess}</span>
-                      </div>
-                    )}
-
-                    {pinRecoveryError && (
-                      <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-800 flex items-center gap-2">
-                        <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
-                        <span>{pinRecoveryError}</span>
-                      </div>
-                    )}
-
-                    <div>
-                      <div className="flex items-center justify-between mb-1">
-                        <label className="block text-xs font-bold uppercase tracking-wider text-slate-700">
-                          PIN Master de Segurança (6 dígitos) *
-                        </label>
-                        <span className="text-[10px] text-amber-700 font-medium">
-                          Padrão de fábrica: 6 dígitos
-                        </span>
-                      </div>
-                      <div className="relative">
-                        <input
-                          type={showPinRecoveryCode ? 'text' : 'password'}
-                          required
-                          maxLength={6}
-                          value={pinRecoveryCode}
-                          onChange={(e) => setPinRecoveryCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                          placeholder="••••••"
-                          className="w-full text-center tracking-[0.5em] font-mono font-bold px-3 py-2.5 bg-white rounded-xl border border-amber-300 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-400"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => setShowPinRecoveryCode(!showPinRecoveryCode)}
-                          className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer p-1"
-                          title={showPinRecoveryCode ? 'Ocultar PIN' : 'Ver PIN'}
-                        >
-                          {showPinRecoveryCode ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                        </button>
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                      <div>
-                        <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
-                          Nova Senha *
-                        </label>
-                        <div className="relative">
-                          <input
-                            type={showPinRecoveryPass ? 'text' : 'password'}
-                            required
-                            minLength={6}
-                            value={pinRecoveryNewPass}
-                            onChange={(e) => setPinRecoveryNewPass(e.target.value)}
-                            placeholder="Mínimo 6 caracteres"
-                            className="w-full px-3 py-2 pr-9 bg-white rounded-xl border border-slate-300 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-400 font-medium"
-                          />
-                          <button
-                            type="button"
-                            onClick={() => setShowPinRecoveryPass(!showPinRecoveryPass)}
-                            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer p-1"
-                            title={showPinRecoveryPass ? 'Ocultar' : 'Ver'}
-                          >
-                            {showPinRecoveryPass ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-                          </button>
-                        </div>
-                      </div>
-
-                      <div>
-                        <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
-                          Confirmar Nova Senha *
-                        </label>
-                        <div className="relative">
-                          <input
-                            type={showPinRecoveryPass ? 'text' : 'password'}
-                            required
-                            minLength={6}
-                            value={pinRecoveryConfirmPass}
-                            onChange={(e) => setPinRecoveryConfirmPass(e.target.value)}
-                            placeholder="Repita a nova senha"
-                            className="w-full px-3 py-2 pr-9 bg-white rounded-xl border border-slate-300 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-400 font-medium"
-                          />
-                        </div>
-                      </div>
-                    </div>
-
-                    <button
-                      type="submit"
-                      disabled={pinRecoveryLoading || pinRecoveryCode.length < 6 || pinRecoveryNewPass.length < 6}
-                      className="w-full py-2.5 px-4 bg-amber-500 hover:bg-amber-600 active:scale-98 disabled:opacity-50 text-slate-950 font-bold text-xs rounded-xl flex items-center justify-center gap-2 transition-all cursor-pointer shadow-xs"
-                    >
-                      <Check className="w-4 h-4" />
-                      <span>{pinRecoveryLoading ? 'Salvando nova senha...' : 'Redefinir Senha Imediatamente'}</span>
-                    </button>
-                  </form>
-                )}
+              <div className="relative my-4 text-center">
+                <div className="absolute inset-0 flex items-center"><div className="w-full border-t border-slate-200" /></div>
+                <span className="relative bg-white px-3 text-[11px] text-slate-500">ou</span>
               </div>
+              <button
+                type="button"
+                onClick={handleGoogleLogin}
+                disabled={isLoggingIn}
+                className="w-full py-2.5 px-4 bg-white hover:bg-slate-50 border border-slate-300 disabled:opacity-60 text-slate-800 font-bold text-xs rounded-xl flex items-center justify-center gap-2 transition-all cursor-pointer"
+              >
+                <span className="font-black text-[#4285F4]">G</span>
+                <span>Entrar com o Google (conta de administrador)</span>
+              </button>
 
               <div className="text-center pt-2">
                 <button
@@ -2031,7 +1938,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                       className="text-[11px] font-medium text-slate-500 hover:text-amber-600 flex items-center gap-1.5 transition-colors cursor-pointer"
                     >
                       <KeyRound className="w-3.5 h-3.5 text-amber-500" />
-                      <span>Esqueceu a senha? Recuperar pelo PIN</span>
+                      <span>Esqueceu a senha? Recuperar por e-mail</span>
                     </button>
                   </div>
                 </div>
@@ -2059,6 +1966,20 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   </span>
                 </button>
               </form>
+              <div className="relative mb-4 -mt-2 text-center">
+                <div className="absolute inset-0 flex items-center"><div className="w-full border-t border-slate-200" /></div>
+                <span className="relative bg-white px-3 text-[11px] text-slate-500">ou</span>
+              </div>
+              <button
+                type="button"
+                onClick={handleGoogleLogin}
+                disabled={isLoggingIn}
+                className="w-full py-2.5 px-4 bg-white hover:bg-slate-50 border border-slate-300 disabled:opacity-60 text-slate-800 font-bold text-xs rounded-xl flex items-center justify-center gap-2 transition-all cursor-pointer"
+              >
+                <span className="font-black text-[#4285F4]">G</span>
+                <span>Entrar com o Google (conta de administrador)</span>
+              </button>
+
             </>
           ) : (
             /* STEP 2: Two-Factor Authentication (2FA PIN Master) */
