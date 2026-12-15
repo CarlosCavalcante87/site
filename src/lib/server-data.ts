@@ -8,17 +8,10 @@ import { REVALIDATE_SECONDS } from './site';
 /**
  * Leitura pública do Firestore via REST (sem SDK, sem conexões abertas no build).
  * Em qualquer falha usa os dados iniciais, para o build e o site nunca quebrarem.
- *
- * Atenção: as regras públicas do projeto liberam `get` de documento, mas NÃO
- * `list` de coleção — o endpoint GET de lista responde 403. Por isso a listagem
- * usa `:runQuery` (POST) e a leitura de documento único usa GET; ambos com a
- * chave pública do app (a mesma que já está no firebase-applet-config.json).
  */
 const BASE = `https://firestore.googleapis.com/v1/projects/${firebaseConfig.projectId}/databases/${
   firebaseConfig.firestoreDatabaseId || '(default)'
 }/documents`;
-const API_KEY = (firebaseConfig as { apiKey?: string }).apiKey || '';
-const KEY_PARAM = API_KEY ? `?key=${API_KEY}` : '';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 function decode(v: any): any {
@@ -54,38 +47,17 @@ async function fetchJson(url: string): Promise<any | null> {
 
 async function listCollection<T>(name: string): Promise<T[] | null> {
   const items: T[] = [];
-  const PAGE = 300;
-  let offset = 0;
-  for (;;) {
-    let json: any = null;
-    try {
-      const res = await fetch(`${BASE}:runQuery${KEY_PARAM}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          structuredQuery: { from: [{ collectionId: name }], limit: PAGE, offset },
-        }),
-        next: { revalidate: REVALIDATE_SECONDS, tags: ['catalog'] },
-        signal: AbortSignal.timeout(8000),
-      });
-      if (!res.ok) return items.length ? items : null;
-      json = await res.json();
-    } catch {
-      return items.length ? items : null;
-    }
-    const docs = Array.isArray(json) ? json : [];
-    let got = 0;
-    for (const entry of docs) {
-      const d = entry?.document;
-      if (!d) continue;
+  let pageToken = '';
+  do {
+    const json = await fetchJson(`${BASE}/${name}?pageSize=300${pageToken ? `&pageToken=${encodeURIComponent(pageToken)}` : ''}`);
+    if (!json) return items.length ? items : null;
+    for (const d of json.documents || []) {
       const data = decodeFields(d.fields || {});
       if (!data.id) data.id = String(d.name).split('/').pop();
       items.push(data as T);
-      got++;
     }
-    if (got < PAGE) break;
-    offset += got;
-  }
+    pageToken = json.nextPageToken || '';
+  } while (pageToken);
   return items;
 }
 
@@ -110,7 +82,7 @@ export const getBanners = cache(async (): Promise<Banner[]> => {
 });
 
 export const getSiteConfig = cache(async (): Promise<SiteConfig> => {
-  const json = await fetchJson(`${BASE}/settings/siteConfig${KEY_PARAM}`);
+  const json = await fetchJson(`${BASE}/settings/siteConfig`);
   if (json?.fields) return { ...INITIAL_SITE_CONFIG, ...(decodeFields(json.fields) as Partial<SiteConfig>) };
   return INITIAL_SITE_CONFIG;
 });
