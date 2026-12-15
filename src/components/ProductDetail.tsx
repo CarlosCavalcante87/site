@@ -17,6 +17,7 @@ import {
 import { Product, StoreType } from '../types';
 import { STORE_CONFIG, trackProductClick } from '../services/storage';
 import { trackCloudProductClick } from '../services/firebaseService';
+import { trackAffiliateClick } from '../utils/analytics';
 import { StoreLogo, StoreImagePlaceholder } from './StoreLogo';
 import { WhatsAppIcon } from './WhatsAppButton';
 import { PriceHistoryChart } from './PriceHistoryChart';
@@ -147,13 +148,14 @@ export const ProductDetail: React.FC<ProductDetailProps> = ({
   const handleOpenPartnerLink = () => {
     trackProductClick(product.id);
     trackCloudProductClick(product.id);
+    trackAffiliateClick(product, 'detail');
     window.open(product.affiliateUrl, '_blank', 'noopener,noreferrer');
     onShowToast(`Redirecionando para ${product.store}...`);
   };
 
   const getProductShareUrl = () => {
     const origin = typeof window !== 'undefined' ? window.location.origin : '';
-    return `${origin}/?p=${product.id}`;
+    return `${origin}/produto/${encodeURIComponent(product.id)}`;
   };
 
   const getShareMessage = () => {
@@ -465,7 +467,7 @@ export const ProductDetail: React.FC<ProductDetailProps> = ({
               >
                 <div className="flex flex-col items-center justify-center leading-snug">
                   <span className="font-bold text-xs sm:text-sm text-amber-100">
-                    {product.isCollection ? '📁 Vitrine de Recomendações' : '⏳ Ver Oferta (Expira Hoje)'}
+                    {product.isCollection ? '📁 Vitrine de Recomendações' : 'Ver Oferta'}
                   </span>
                   <span className="font-extrabold text-base sm:text-lg text-white tracking-wide">
                     {product.isCollection
@@ -475,6 +477,9 @@ export const ProductDetail: React.FC<ProductDetailProps> = ({
                 </div>
                 <ExternalLink className="w-5 h-5 shrink-0 text-white" />
               </button>
+              <p className="text-[11px] text-slate-500 text-center leading-relaxed">
+                Link de afiliado: podemos receber uma comissão se você comprar, sem custo extra para você. Preço e disponibilidade podem mudar na loja.
+              </p>
 
               <div className="mt-3.5 flex items-center justify-center">
                 <div className="flex items-center gap-2 text-xs font-semibold text-emerald-700 bg-emerald-50 px-3 py-1.5 rounded-xl border border-emerald-200 w-fit">

@@ -40,10 +40,6 @@ export function isAuthorizedAdmin(user: User | null): boolean {
   if (AUTHORIZED_ADMIN_EMAILS.some((adminEmail) => adminEmail.toLowerCase() === email)) {
     return true;
   }
-  // Custom store domain admins
-  if (email.endsWith('@achadosdodia.com') || email.endsWith('@achadosdodia.com.br')) {
-    return true;
-  }
   return false;
 }
 

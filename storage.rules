@@ -2,13 +2,26 @@ rules_version = '2';
 
 service firebase.storage {
   match /b/{bucket}/o {
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email in ['ursula879518@gmail.com', '87informatica@gmail.com'];
+    }
+
+    function validImage() {
+      return request.resource.size < 5 * 1024 * 1024
+        && request.resource.contentType.matches('image/(jpeg|png|webp|gif)');
+    }
+
     match /banners/{bannerId}/{allPaths=**} {
       allow read: if true;
-      allow write: if true;
+      allow write: if isAdmin() && validImage();
+      allow delete: if isAdmin();
     }
     match /seo/{allPaths=**} {
       allow read: if true;
-      allow write: if true;
+      allow write: if isAdmin() && validImage();
+      allow delete: if isAdmin();
     }
   }
 }

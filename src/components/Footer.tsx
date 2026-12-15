@@ -64,8 +64,8 @@ export const Footer: React.FC<FooterProps> = ({
               <p className="font-bold text-slate-900">
                 Aviso de transparência:
               </p>
-              <p className="text-slate-600 text-[11px] sm:text-xs leading-relaxed md:whitespace-nowrap">
-                Seus cliques ajudam a manter nossas promoções <br className="md:hidden" />diárias no ar!
+              <p className="text-slate-600 text-[11px] sm:text-xs leading-relaxed">
+                Somos afiliados das lojas parceiras (Amazon, Shopee, Mercado Livre, Shein e outras). Ao comprar pelos nossos links podemos receber uma comissão, sem nenhum custo adicional para você. Isso ajuda a manter as promoções diárias no ar.
               </p>
               <p className="text-[11px] text-slate-500">
                 Preços e disponibilidade sujeitos a alteração.

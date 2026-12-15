@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, lazy, Suspense } from 'react';
 import { 
   Sparkles, 
   SlidersHorizontal, 
@@ -38,11 +38,12 @@ import { BannerSlider } from './components/BannerSlider';
 import { CategoryNav } from './components/CategoryNav';
 import { ProductCard } from './components/ProductCard';
 import { ProductDetail } from './components/ProductDetail';
-import { AdminPanel } from './components/AdminPanel';
+const AdminPanel = lazy(() => import('./components/AdminPanel').then((m) => ({ default: m.AdminPanel })));
 import { Footer } from './components/Footer';
 import { BottomCtaBanner } from './components/BottomCtaBanner';
 import { Toast } from './components/Toast';
 import { updatePageSEO } from './utils/seo';
+import { trackAffiliateClick, trackPageView } from './utils/analytics';
 
 export default function App() {
   const [products, setProducts] = useState<Product[]>([]);
@@ -108,19 +109,25 @@ export default function App() {
       }
     });
 
-    // Check URL query and hash for direct deep linking (e.g. ?p=prod-1, #produto/prod-1, or #admin)
+    // Rotas: /produto/ID (URL real, indexável) + compatibilidade com ?p=ID e #produto/ID antigos
     const handleUrlRoute = () => {
       const hash = window.location.hash;
       const urlParams = new URLSearchParams(window.location.search);
       const queryProdId = urlParams.get('p') || urlParams.get('produto');
+      const pathMatch = window.location.pathname.match(/^\/produto\/([^/]+)\/?$/);
 
-      if (queryProdId) {
+      if (pathMatch) {
+        setSelectedProductId(decodeURIComponent(pathMatch[1]));
+        setCurrentView('detail');
+      } else if (queryProdId) {
         setSelectedProductId(queryProdId);
         setCurrentView('detail');
+        window.history.replaceState(null, '', `/produto/${encodeURIComponent(queryProdId)}`);
       } else if (hash.startsWith('#produto/')) {
         const prodId = hash.replace('#produto/', '');
         setSelectedProductId(prodId);
         setCurrentView('detail');
+        window.history.replaceState(null, '', `/produto/${encodeURIComponent(prodId)}`);
       } else if (hash === '#admin') {
         setCurrentView('admin');
       } else {
@@ -154,14 +161,14 @@ export default function App() {
     trackCloudProductView(product.id);
     setSelectedProductId(product.id);
     setCurrentView('detail');
-    window.location.hash = `#produto/${product.id}`;
+    window.history.pushState(null, '', `/produto/${encodeURIComponent(product.id)}`);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleGoHome = () => {
     setSelectedProductId(null);
     setCurrentView('home');
-    window.location.hash = '';
+    window.history.pushState(null, '', '/');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -179,6 +186,7 @@ export default function App() {
     e.stopPropagation();
     trackProductClick(product.id);
     trackCloudProductClick(product.id);
+    trackAffiliateClick(product, 'card');
     refreshData();
     window.open(product.affiliateUrl, '_blank', 'noopener,noreferrer');
     showToast(`Redirecionando para ${product.store}...`);
@@ -273,7 +281,7 @@ export default function App() {
           ? currentProduct.description.slice(0, 160)
           : `Confira a oferta de ${currentProduct.title} na loja oficial ${currentProduct.store}. Link 100% verificado com desconto!`,
         image: currentProduct.images?.[0] || '/images/seo.jpg',
-        url: typeof window !== 'undefined' ? `${window.location.origin}/#produto/${currentProduct.id}` : ''
+        url: typeof window !== 'undefined' ? `${window.location.origin}/produto/${encodeURIComponent(currentProduct.id)}` : ''
       }, currentProduct);
     } else {
       // Home / Catalog view: Use siteConfig.seo custom image or fallback to /images/seo.jpg
@@ -291,6 +299,11 @@ export default function App() {
       }, null);
     }
   }, [currentView, currentProduct, banners, siteConfig]);
+
+  useEffect(() => {
+    if (currentView === 'admin') return;
+    trackPageView(window.location.pathname, document.title);
+  }, [currentView, selectedProductId]);
 
   const hasActiveFilters = Boolean(searchQuery || selectedCategory || selectedStore || selectedBadge || onlyFeatured);
 
@@ -507,6 +520,7 @@ export default function App() {
 
         {/* VIEW 3: ADMIN PANEL */}
         {currentView === 'admin' && (
+          <Suspense fallback={<div className="p-10 text-center text-sm text-slate-500">Carregando painel...</div>}>
           <AdminPanel
             products={products}
             categories={categories}
@@ -515,6 +529,7 @@ export default function App() {
             onShowToast={showToast}
             onViewProduct={handleOpenProduct}
           />
+          </Suspense>
         )}
       </main>
 

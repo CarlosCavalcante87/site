@@ -200,7 +200,7 @@ export function verifyMasterPin(enteredPin: string): boolean {
   const currentPin = getMasterPin();
   const trimmed = enteredPin.trim();
   const isValid = Boolean(
-    trimmed && (trimmed === currentPin.trim() || trimmed === DEFAULT_MASTER_PIN || trimmed === '878787')
+    trimmed && trimmed === currentPin.trim()
   );
   if (!isValid) {
     addSecurityLog('LOGIN_FAILED', 'Falha na validação do PIN Master 2FA.', 'warning');

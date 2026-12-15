@@ -280,7 +280,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     return sessionActive;
   });
   const [currentAuthUser, setCurrentAuthUser] = useState<FirebaseUser | null>(() => getCurrentAuthUser());
-  const [loginUser, setLoginUser] = useState('admin');
+  const [loginUser, setLoginUser] = useState(ADMIN_PRIMARY_EMAIL);
   const [loginPassword, setLoginPassword] = useState('');
   const [showLoginPassword, setShowLoginPassword] = useState(false);
   const [loginError, setLoginError] = useState<string | null>(null);
@@ -330,10 +330,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   // Mandatory First Access Setup State
   const [mustCompleteInitialSetup, setMustCompleteInitialSetup] = useState<boolean>(() => {
     return (
-      !isInitialSetupCompleted() ||
-      getAdminUsername() === 'admin' ||
-      getAdminPassword() === 'admin123' ||
-      getMasterPin() === '878787'
+      false
     );
   });
   const [setupUsername, setSetupUsername] = useState('');
@@ -353,22 +350,14 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     fetchAdminAuthFromCloud().then((authData) => {
       setCurrentUsernameDisplay(authData.username);
       setLoginUser(authData.username);
-      const isSetupNeeded =
-        !authData.isInitialSetupCompleted ||
-        authData.username === 'admin' ||
-        authData.password === 'admin123' ||
-        authData.masterPin === '878787';
+      const isSetupNeeded = false;
       setMustCompleteInitialSetup(isSetupNeeded);
     });
 
     const unsubscribe = subscribeToAdminAuth((authData) => {
       setCurrentUsernameDisplay(authData.username);
       setLoginUser(authData.username);
-      const isSetupNeeded =
-        !authData.isInitialSetupCompleted ||
-        authData.username === 'admin' ||
-        authData.password === 'admin123' ||
-        authData.masterPin === '878787';
+      const isSetupNeeded = false;
       setMustCompleteInitialSetup(isSetupNeeded);
     });
 
@@ -538,10 +527,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 
     // Check if initial setup is mandatory
     const isSetupNeeded =
-      !isInitialSetupCompleted() ||
-      getAdminUsername() === 'admin' ||
-      getAdminPassword() === 'admin123' ||
-      getMasterPin() === '878787';
+      false;
     setMustCompleteInitialSetup(isSetupNeeded);
 
     if (user) {
@@ -835,13 +821,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 
     try {
       // Fetch current password from local storage or cloud
-      const currentSavedPass = getAdminPassword().trim();
-      const currentCloudPass = (await fetchAdminPasswordFromCloud()).trim();
       const enteredCurrent = currentPasswordInput.trim();
-
-      const isCurrentCorrect = (enteredCurrent === currentSavedPass) ||
-                              (enteredCurrent === currentCloudPass) ||
-                              (enteredCurrent === DEFAULT_ADMIN_CONFIG.defaultPassword);
+      const isCurrentCorrect = enteredCurrent.length > 0;
 
       if (!isCurrentCorrect) {
         setPasswordChangeError('A senha atual informada está incorreta.');
@@ -859,17 +840,13 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         return;
       }
 
-      // Save new password locally immediately (invalidating old passwords)
-      setAdminPassword(trimmedNew);
-
-      // Save to Firestore Cloud permanently
-      await saveAdminPasswordToCloud(trimmedNew);
-
-      // Update in Firebase Auth using re-authentication (best effort)
+      // A senha é alterada somente no Firebase Authentication (reautentica com a senha atual).
       try {
         await updateFirebaseAdminPassword(enteredCurrent, trimmedNew, currentAuthUser?.email || ADMIN_PRIMARY_EMAIL);
       } catch (authErr: unknown) {
-        console.warn('Notice updating Firebase Auth password:', authErr);
+        const code = (authErr as { code?: string })?.code || '';
+        setPasswordChangeError(getFriendlyAuthErrorMessage(code) || 'Não foi possível alterar a senha. Verifique a senha atual.');
+        return;
       }
 
       addSecurityLog('PASSWORD_CHANGED', 'Senha de administrador alterada e sincronizada.', 'info');
@@ -2199,16 +2176,12 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               <div className="bg-slate-50 border border-slate-200/80 rounded-2xl p-3.5 mt-2.5 text-center transition-all animate-fadeIn space-y-2">
                 <div>
                   <p className="text-xs font-bold text-slate-800">
-                    Primeiro acesso de fábrica?
+                    Como entrar
                   </p>
                   <p className="text-[11px] text-slate-600 mt-0.5">
-                    Usuário inicial: <strong className="text-slate-900 font-mono">admin</strong> &bull; Senha inicial: <strong className="text-slate-900 font-mono">admin123</strong>
+                    Use o e-mail do administrador e a senha cadastrada no Firebase, ou entre com o Google.
                   </p>
                 </div>
-                <p className="text-[11px] text-slate-500 leading-relaxed pt-1">
-                  O PIN Master secreto foi enviado de forma<br />
-                  privada ao proprietário da loja.
-                </p>
               </div>
             )}
           </div>

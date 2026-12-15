@@ -496,53 +496,13 @@ export interface AdminAuthData {
 }
 
 export async function fetchAdminAuthFromCloud(): Promise<AdminAuthData> {
-  try {
-    const adminAuthRef = doc(db, SETTINGS_COL, ADMIN_AUTH_DOC);
-    const snap = await getDoc(adminAuthRef);
-    if (snap.exists()) {
-      const data = snap.data();
-      if (data) {
-        const username = typeof data.username === 'string' && data.username.trim() 
-          ? data.username.trim() 
-          : getAdminUsername();
-        const password = typeof data.password === 'string' && data.password.trim() 
-          ? data.password.trim() 
-          : getLocalAdminPassword();
-        const masterPin = typeof data.masterPin === 'string' && data.masterPin.trim() 
-          ? data.masterPin.trim() 
-          : getMasterPin();
-        const isSetupDone = typeof data.isInitialSetupCompleted === 'boolean'
-          ? data.isInitialSetupCompleted
-          : (username !== 'admin' || password !== 'admin123' || masterPin !== '878787');
-
-        // Sync local storage immediately
-        setAdminUsername(username);
-        saveLocalAdminPassword(password);
-        setMasterPin(masterPin);
-        setInitialSetupCompleted(isSetupDone);
-
-        return { username, password, masterPin, isInitialSetupCompleted: isSetupDone };
-      }
-    } else {
-      // Document does not exist in Firestore yet: initialize with current or default
-      const defaultData: AdminAuthData = {
-        username: getAdminUsername(),
-        password: getLocalAdminPassword(),
-        masterPin: getMasterPin(),
-        isInitialSetupCompleted: isInitialSetupCompleted()
-      };
-      await setDoc(adminAuthRef, { ...defaultData, updatedAt: Date.now() }, { merge: true });
-      return defaultData;
-    }
-  } catch (err) {
-    console.warn('Could not read admin credentials from Firestore:', err);
-  }
-
+  // Segurança: senha e PIN NUNCA são lidos/gravados no Firestore.
+  // O login é feito exclusivamente pelo Firebase Authentication.
   return {
     username: getAdminUsername(),
-    password: getLocalAdminPassword(),
-    masterPin: getMasterPin(),
-    isInitialSetupCompleted: isInitialSetupCompleted()
+    password: '',
+    masterPin: '',
+    isInitialSetupCompleted: true
   };
 }
 
@@ -552,85 +512,28 @@ export async function saveAdminAuthToCloud(authData: {
   masterPin?: string;
   isInitialSetupCompleted?: boolean;
 }): Promise<boolean> {
-  // 1. Sync local cache first
+  // Apenas cache local (preferências da interface). Nada de credenciais na nuvem.
   if (authData.username) setAdminUsername(authData.username.trim());
-  if (authData.password) saveLocalAdminPassword(authData.password.trim());
   if (authData.masterPin) setMasterPin(authData.masterPin.trim());
   if (typeof authData.isInitialSetupCompleted === 'boolean') {
     setInitialSetupCompleted(authData.isInitialSetupCompleted);
   }
-
-  // 2. Persist directly to Firestore (no auth blockage)
-  try {
-    const adminAuthRef = doc(db, SETTINGS_COL, ADMIN_AUTH_DOC);
-    await setDoc(
-      adminAuthRef,
-      {
-        username: getAdminUsername(),
-        password: getLocalAdminPassword(),
-        masterPin: getMasterPin(),
-        isInitialSetupCompleted: isInitialSetupCompleted(),
-        updatedAt: Date.now()
-      },
-      { merge: true }
-    );
-    return true;
-  } catch (err) {
-    console.error('Error saving adminAuth to Firestore:', err);
-    return true; // Local save succeeded
-  }
+  return true;
 }
 
 // Backward-compatible helpers
 export async function fetchAdminPasswordFromCloud(): Promise<string> {
-  const authData = await fetchAdminAuthFromCloud();
-  return authData.password;
+  return '';
 }
 
-export async function saveAdminPasswordToCloud(newPassword: string): Promise<boolean> {
-  return saveAdminAuthToCloud({ password: newPassword });
+export async function saveAdminPasswordToCloud(_newPassword: string): Promise<boolean> {
+  return true;
 }
 
 export function subscribeToAdminAuth(
-  onUpdate: (authData: AdminAuthData) => void
+  _onUpdate: (authData: AdminAuthData) => void
 ): () => void {
-  try {
-    const adminAuthRef = doc(db, SETTINGS_COL, ADMIN_AUTH_DOC);
-    return onSnapshot(
-      adminAuthRef,
-      (snapshot) => {
-        if (snapshot.exists()) {
-          const data = snapshot.data();
-          if (data) {
-            const username = typeof data.username === 'string' && data.username.trim() 
-              ? data.username.trim() 
-              : getAdminUsername();
-            const password = typeof data.password === 'string' && data.password.trim() 
-              ? data.password.trim() 
-              : getLocalAdminPassword();
-            const masterPin = typeof data.masterPin === 'string' && data.masterPin.trim() 
-              ? data.masterPin.trim() 
-              : getMasterPin();
-            const isSetupDone = typeof data.isInitialSetupCompleted === 'boolean'
-              ? data.isInitialSetupCompleted
-              : (username !== 'admin' || password !== 'admin123' || masterPin !== '878787');
-
-            setAdminUsername(username);
-            saveLocalAdminPassword(password);
-            setMasterPin(masterPin);
-            setInitialSetupCompleted(isSetupDone);
-
-            onUpdate({ username, password, masterPin, isInitialSetupCompleted: isSetupDone });
-          }
-        }
-      },
-      (err) => {
-        console.warn('Realtime subscription notice on settings/adminAuth:', err);
-      }
-    );
-  } catch {
-    return () => {};
-  }
+  return () => {};
 }
 
 export function subscribeToAdminPassword(
