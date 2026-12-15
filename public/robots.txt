@@ -1,4 +1,0 @@
-User-agent: *
-Allow: /
-
-Sitemap: https://achados-cctech.vercel.app/sitemap.xml

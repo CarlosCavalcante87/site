@@ -1,4 +1,7 @@
+'use client';
+
 import React, { useState, useEffect, useRef } from 'react';
+import Link from 'next/link';
 import { ExternalLink, Star, ArrowRight, Eye, Check, Layers } from 'lucide-react';
 import { Product } from '../types';
 import { STORE_CONFIG } from '../services/storage';
@@ -276,15 +279,17 @@ export const ProductCard: React.FC<ProductCardProps> = ({
         {/* Action Button Row */}
         {product.isCollection ? (
           <div className="pt-2 sm:pt-3 border-t border-slate-100">
-            <button
-              type="button"
+            <a
+              href={product.affiliateUrl}
+              target="_blank"
+              rel="sponsored nofollow noopener noreferrer"
               onClick={(e) => onDirectStoreClick(product, e)}
-              className="w-full py-2 sm:py-3 px-2.5 sm:px-3 rounded-xl bg-gradient-to-r from-indigo-600 via-purple-600 to-indigo-700 hover:from-indigo-700 hover:to-purple-700 text-white font-extrabold text-[11px] sm:text-sm flex items-center justify-center gap-1.5 sm:gap-2 shadow-md shadow-indigo-500/25 transition-all cursor-pointer min-w-0"
+              className="no-underline w-full py-2 sm:py-3 px-2.5 sm:px-3 rounded-xl bg-gradient-to-r from-indigo-600 via-purple-600 to-indigo-700 hover:from-indigo-700 hover:to-purple-700 text-white font-extrabold text-[11px] sm:text-sm flex items-center justify-center gap-1.5 sm:gap-2 shadow-md shadow-indigo-500/25 transition-all cursor-pointer min-w-0"
               title={`Explorar lista completa de recomendações em ${product.store}`}
             >
               <span className="truncate">{product.collectionButtonText || 'Explorar Lista de Recomendações'}</span>
               <ExternalLink className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-indigo-200 shrink-0" />
-            </button>
+            </a>
           </div>
         ) : (
           <div
@@ -293,10 +298,15 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             }`}
           >
             {/* Primary View Action */}
-            <button
-              type="button"
-              onClick={() => onOpenProduct(product)}
-              className={`w-full py-2 sm:py-2.5 px-2 sm:px-3 rounded-lg sm:rounded-xl font-bold text-[11px] sm:text-xs md:text-sm flex items-center justify-center gap-1 sm:gap-1.5 transition-all cursor-pointer min-w-0 ${
+            <Link
+              href={`/produto/${encodeURIComponent(product.id)}`}
+              onClick={(e) => {
+                e.stopPropagation();
+                if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+                e.preventDefault();
+                onOpenProduct(product);
+              }}
+              className={`no-underline w-full py-2 sm:py-2.5 px-2 sm:px-3 rounded-lg sm:rounded-xl font-bold text-[11px] sm:text-xs md:text-sm flex items-center justify-center gap-1 sm:gap-1.5 transition-all cursor-pointer min-w-0 ${
                 isTopFeaturedArea
                   ? 'bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white shadow-sm shadow-orange-500/25'
                   : 'bg-orange-50 hover:bg-orange-100 text-orange-700'
@@ -304,13 +314,15 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             >
               <span className="whitespace-nowrap font-bold">Ver Detalhes</span>
               <ArrowRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
-            </button>
+            </Link>
 
             {/* Direct Partner Store Shortcut */}
-            <button
-              type="button"
+            <a
+              href={product.affiliateUrl}
+              target="_blank"
+              rel="sponsored nofollow noopener noreferrer"
               onClick={(e) => onDirectStoreClick(product, e)}
-              className={`w-full py-2 sm:py-2.5 px-2 sm:px-3 rounded-lg sm:rounded-xl font-bold text-[11px] sm:text-xs md:text-sm flex items-center justify-center gap-1 sm:gap-1.5 transition-all cursor-pointer min-w-0 ${
+              className={`no-underline w-full py-2 sm:py-2.5 px-2 sm:px-3 rounded-lg sm:rounded-xl font-bold text-[11px] sm:text-xs md:text-sm flex items-center justify-center gap-1 sm:gap-1.5 transition-all cursor-pointer min-w-0 ${
                 isTopFeaturedArea
                   ? 'bg-slate-900 hover:bg-black text-white hover:ring-2 hover:ring-orange-400'
                   : 'bg-slate-900 hover:bg-slate-800 text-white'
@@ -319,7 +331,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             >
               <span className="whitespace-nowrap font-bold">Atualizar preço</span>
               <ExternalLink className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-orange-400 shrink-0" />
-            </button>
+            </a>
           </div>
         )}
       </div>

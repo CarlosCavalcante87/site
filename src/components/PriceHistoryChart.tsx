@@ -1,3 +1,5 @@
+'use client';
+
 import React, { useState, useId } from 'react';
 import { generateAutomaticPriceHistory, PriceHistoryPoint } from '../utils/priceHistory';
 

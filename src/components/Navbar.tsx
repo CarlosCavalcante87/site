@@ -1,7 +1,8 @@
+'use client';
+
 import React, { useState, useEffect } from 'react';
 import { Flame } from 'lucide-react';
 import { WhatsAppIcon } from './WhatsAppButton';
-import { getStoredSiteConfig } from '../services/storage';
 import { subscribeToSiteConfig } from '../services/firebaseService';
 import { SiteConfig } from '../types';
 
@@ -10,13 +11,15 @@ interface NavbarProps {
   onOpenAdmin?: () => void;
   isAdminActive?: boolean;
   totalProductsCount: number;
+  initialConfig?: SiteConfig;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
   onGoHome,
   totalProductsCount,
+  initialConfig,
 }) => {
-  const [config, setConfig] = useState<SiteConfig>(getStoredSiteConfig);
+  const [config, setConfig] = useState<SiteConfig>(initialConfig || ({ whatsappNumber: '', whatsappDefaultMessage: '' } as SiteConfig));
 
   useEffect(() => {
     const unsub = subscribeToSiteConfig((cloudConfig) => {

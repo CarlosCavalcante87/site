@@ -1,3 +1,5 @@
+'use client';
+
 import React from 'react';
 import { StoreType } from '../types';
 import { STORE_CONFIG } from '../services/storage';

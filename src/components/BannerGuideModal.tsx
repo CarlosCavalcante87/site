@@ -1,3 +1,5 @@
+'use client';
+
 import React from 'react';
 import { X, Image as ImageIcon, CheckCircle, Smartphone, Monitor, Sparkles, FileText, Lightbulb } from 'lucide-react';
 

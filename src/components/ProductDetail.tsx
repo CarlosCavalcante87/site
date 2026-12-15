@@ -1,3 +1,5 @@
+'use client';
+
 import React, { useState, useEffect, useRef } from 'react';
 import { 
   ArrowLeft, 
@@ -149,7 +151,6 @@ export const ProductDetail: React.FC<ProductDetailProps> = ({
     trackProductClick(product.id);
     trackCloudProductClick(product.id);
     trackAffiliateClick(product, 'detail');
-    window.open(product.affiliateUrl, '_blank', 'noopener,noreferrer');
     onShowToast(`Redirecionando para ${product.store}...`);
   };
 
@@ -457,9 +458,9 @@ export const ProductDetail: React.FC<ProductDetailProps> = ({
               )}
 
               {/* Main Outbound Button */}
-              <button
+              <a href={product.affiliateUrl} target="_blank" rel="sponsored nofollow noopener noreferrer"
                 onClick={handleOpenPartnerLink}
-                className={`w-full py-3.5 sm:py-4 px-6 rounded-2xl ${
+                className={`no-underline w-full py-3.5 sm:py-4 px-6 rounded-2xl ${
                   product.isCollection
                     ? 'bg-gradient-to-r from-indigo-600 via-purple-600 to-indigo-700 hover:from-indigo-700 hover:to-purple-700 shadow-lg shadow-indigo-500/25'
                     : 'bg-gradient-to-r from-orange-500 via-amber-500 to-orange-600 hover:from-orange-600 hover:to-orange-700 shadow-lg shadow-orange-500/25'
@@ -476,7 +477,7 @@ export const ProductDetail: React.FC<ProductDetailProps> = ({
                   </span>
                 </div>
                 <ExternalLink className="w-5 h-5 shrink-0 text-white" />
-              </button>
+              </a>
               <p className="text-[11px] text-slate-500 text-center leading-relaxed">
                 Link de afiliado: podemos receber uma comissão se você comprar, sem custo extra para você. Preço e disponibilidade podem mudar na loja.
               </p>
@@ -551,13 +552,13 @@ export const ProductDetail: React.FC<ProductDetailProps> = ({
             {product.title}
           </p>
         </div>
-        <button
+        <a href={product.affiliateUrl} target="_blank" rel="sponsored nofollow noopener noreferrer"
           onClick={handleOpenPartnerLink}
-          className="shrink-0 py-1.5 sm:py-2 px-3 sm:px-3.5 rounded-xl bg-gradient-to-r from-orange-500 to-orange-600 text-white shadow-md shadow-orange-500/20 active:scale-95 transition-all cursor-pointer flex items-center gap-1.5"
+          className="no-underline shrink-0 py-1.5 sm:py-2 px-3 sm:px-3.5 rounded-xl bg-gradient-to-r from-orange-500 to-orange-600 text-white shadow-md shadow-orange-500/20 active:scale-95 transition-all cursor-pointer flex items-center gap-1.5"
         >
           <div className="flex flex-col items-center text-center leading-tight">
             <span className="text-[10px] font-semibold text-orange-100 whitespace-nowrap">
-              ⏳ Ver Oferta (Expira Hoje)
+              Ver Oferta
             </span>
             {product.store && (
               <span className="text-xs font-black text-white whitespace-nowrap">
@@ -566,7 +567,7 @@ export const ProductDetail: React.FC<ProductDetailProps> = ({
             )}
           </div>
           <ExternalLink className="w-3.5 h-3.5 shrink-0" />
-        </button>
+        </a>
       </div>
 
       {/* Fullscreen Photo Modal */}

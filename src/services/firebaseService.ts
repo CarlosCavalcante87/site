@@ -137,7 +137,6 @@ export async function testFirestoreConnection(): Promise<void> {
     }
   }
 }
-testFirestoreConnection();
 
 /**
  * Initializes Firestore with default seed data if collections are empty.

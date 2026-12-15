@@ -1,61 +1,40 @@
-/**
- * @license
- * SPDX-License-Identifier: Apache-2.0
- */
+'use client';
 
-import React, { useState, useEffect, useMemo, lazy, Suspense } from 'react';
-import { 
-  Sparkles, 
-  SlidersHorizontal, 
-  PackageOpen, 
-  X,
-  ShoppingBag,
-  Star
-} from 'lucide-react';
-import { Product, Category, SortOption, Banner, SiteConfig } from './types';
-import { 
-  getStoredProducts, 
-  getStoredCategories, 
-  trackProductClick,
-  trackProductView,
-  getStoredBanners,
-  getStoredSiteConfig,
-  setAdminPassword
-} from './services/storage';
+import React, { useState, useEffect, useMemo } from 'react';
+import { useRouter } from 'next/navigation';
+import { Sparkles, PackageOpen, X, ShoppingBag, Star } from 'lucide-react';
+import type { Product, Category, SortOption, Banner, SiteConfig } from '../types';
+import { trackProductClick, trackProductView } from '../services/storage';
 import {
   subscribeToProducts,
   subscribeToCategories,
   subscribeToBanners,
   subscribeToSiteConfig,
-  subscribeToAdminPassword,
   trackCloudProductClick,
   trackCloudProductView,
-  initializeFirestoreSeed
-} from './services/firebaseService';
-import { Navbar } from './components/Navbar';
-import { Hero } from './components/Hero';
-import { BannerSlider } from './components/BannerSlider';
-import { CategoryNav } from './components/CategoryNav';
-import { ProductCard } from './components/ProductCard';
-import { ProductDetail } from './components/ProductDetail';
-const AdminPanel = lazy(() => import('./components/AdminPanel').then((m) => ({ default: m.AdminPanel })));
-import { Footer } from './components/Footer';
-import { BottomCtaBanner } from './components/BottomCtaBanner';
-import { Toast } from './components/Toast';
-import { updatePageSEO } from './utils/seo';
-import { trackAffiliateClick, trackPageView } from './utils/analytics';
+} from '../services/firebaseService';
+import { BannerSlider } from './BannerSlider';
+import { Hero } from './Hero';
+import { CategoryNav } from './CategoryNav';
+import { ProductCard } from './ProductCard';
+import { BottomCtaBanner } from './BottomCtaBanner';
+import { useToast } from './SiteShell';
+import { trackAffiliateClick } from '../utils/analytics';
 
-export default function App() {
-  const [products, setProducts] = useState<Product[]>([]);
-  const [categories, setCategories] = useState<Category[]>([]);
-  const [banners, setBanners] = useState<Banner[]>([]);
-  const [siteConfig, setSiteConfig] = useState<SiteConfig>(() => getStoredSiteConfig());
-  
-  // Navigation View State: 'home' | 'detail' | 'admin'
-  const [currentView, setCurrentView] = useState<'home' | 'detail' | 'admin'>('home');
-  const [selectedProductId, setSelectedProductId] = useState<string | null>(null);
+interface HomeClientProps {
+  initialProducts: Product[];
+  initialCategories: Category[];
+  initialBanners: Banner[];
+  initialSiteConfig: SiteConfig;
+}
 
-  // Filter & Search State
+export function HomeClient({ initialProducts, initialBanners, initialSiteConfig }: HomeClientProps) {
+  const router = useRouter();
+  const showToast = useToast();
+  const [products, setProducts] = useState<Product[]>(initialProducts);
+  const [banners, setBanners] = useState<Banner[]>(initialBanners);
+  const [siteConfig, setSiteConfig] = useState<SiteConfig>(initialSiteConfig);
+
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('');
   const [selectedStore, setSelectedStore] = useState('');
@@ -63,123 +42,19 @@ export default function App() {
   const [onlyFeatured, setOnlyFeatured] = useState(false);
   const [sortBy, setSortBy] = useState<SortOption>('featured');
 
-  // Toast feedback
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
-
-  // Load data on mount & handle URL hash sync
-  const refreshData = () => {
-    const loadedProducts = getStoredProducts();
-    const loadedCategories = getStoredCategories();
-    const loadedBanners = getStoredBanners();
-    const loadedConfig = getStoredSiteConfig();
-    setProducts(loadedProducts);
-    setCategories(loadedCategories);
-    setBanners(loadedBanners);
-    setSiteConfig(loadedConfig);
-  };
-
+  // Atualizações em tempo real depois da hidratação (o HTML inicial já vem pronto do servidor)
   useEffect(() => {
-    refreshData();
-
-    // Initialize Firestore seed if collections are new
-    initializeFirestoreSeed();
-
-    // Attach real-time cloud listeners
-    const unsubProducts = subscribeToProducts((cloudProducts) => {
-      if (cloudProducts && cloudProducts.length > 0) {
-        setProducts(cloudProducts);
-      }
-    });
-
-    const unsubCategories = subscribeToCategories((cloudCategories) => {
-      if (cloudCategories && cloudCategories.length > 0) {
-        setCategories(cloudCategories);
-      }
-    });
-
-    const unsubBanners = subscribeToBanners((cloudBanners) => {
-      if (cloudBanners && cloudBanners.length > 0) {
-        setBanners(cloudBanners);
-      }
-    });
-
-    const unsubSiteConfig = subscribeToSiteConfig((cloudConfig) => {
-      if (cloudConfig) {
-        setSiteConfig(cloudConfig);
-      }
-    });
-
-    // Rotas: /produto/ID (URL real, indexável) + compatibilidade com ?p=ID e #produto/ID antigos
-    const handleUrlRoute = () => {
-      const hash = window.location.hash;
-      const urlParams = new URLSearchParams(window.location.search);
-      const queryProdId = urlParams.get('p') || urlParams.get('produto');
-      const pathMatch = window.location.pathname.match(/^\/produto\/([^/]+)\/?$/);
-
-      if (pathMatch) {
-        setSelectedProductId(decodeURIComponent(pathMatch[1]));
-        setCurrentView('detail');
-      } else if (queryProdId) {
-        setSelectedProductId(queryProdId);
-        setCurrentView('detail');
-        window.history.replaceState(null, '', `/produto/${encodeURIComponent(queryProdId)}`);
-      } else if (hash.startsWith('#produto/')) {
-        const prodId = hash.replace('#produto/', '');
-        setSelectedProductId(prodId);
-        setCurrentView('detail');
-        window.history.replaceState(null, '', `/produto/${encodeURIComponent(prodId)}`);
-      } else if (hash === '#admin') {
-        setCurrentView('admin');
-      } else {
-        setCurrentView('home');
-      }
-    };
-
-    handleUrlRoute();
-    window.addEventListener('hashchange', handleUrlRoute);
-    window.addEventListener('popstate', handleUrlRoute);
-    return () => {
-      window.removeEventListener('hashchange', handleUrlRoute);
-      window.removeEventListener('popstate', handleUrlRoute);
-      unsubProducts();
-      unsubCategories();
-      unsubBanners();
-      unsubSiteConfig();
-    };
+    const u1 = subscribeToProducts((list) => { if (list && list.length > 0) setProducts(list); });
+    const u2 = subscribeToBanners((list) => { if (list && list.length > 0) setBanners(list); });
+    const u3 = subscribeToSiteConfig((cfg) => { if (cfg) setSiteConfig(cfg); });
+    const u4 = subscribeToCategories(() => {});
+    return () => { u1(); u2(); u3(); u4(); };
   }, []);
 
-  const showToast = (message: string) => {
-    setToastMessage(message);
-    setTimeout(() => {
-      setToastMessage((prev) => (prev === message ? null : prev));
-    }, 3500);
-  };
-
-  // Navigation handlers
   const handleOpenProduct = (product: Product) => {
     trackProductView(product.id);
     trackCloudProductView(product.id);
-    setSelectedProductId(product.id);
-    setCurrentView('detail');
-    window.history.pushState(null, '', `/produto/${encodeURIComponent(product.id)}`);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
-  const handleGoHome = () => {
-    setSelectedProductId(null);
-    setCurrentView('home');
-    window.history.pushState(null, '', '/');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
-  const handleOpenAdmin = () => {
-    if (currentView === 'admin') {
-      handleGoHome();
-    } else {
-      setCurrentView('admin');
-      window.location.hash = '#admin';
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
+    router.push(`/produto/${encodeURIComponent(product.id)}`);
   };
 
   const handleDirectStoreClick = (product: Product, e: React.MouseEvent) => {
@@ -187,8 +62,10 @@ export default function App() {
     trackProductClick(product.id);
     trackCloudProductClick(product.id);
     trackAffiliateClick(product, 'card');
-    refreshData();
-    window.open(product.affiliateUrl, '_blank', 'noopener,noreferrer');
+    // Se o clique veio de um <a>, o navegador abre o link; senão (clique no card) abrimos aqui.
+    if (!(e.currentTarget instanceof HTMLAnchorElement)) {
+      window.open(product.affiliateUrl, '_blank', 'noopener,noreferrer');
+    }
     showToast(`Redirecionando para ${product.store}...`);
   };
 
@@ -266,45 +143,6 @@ export default function App() {
     return products.filter((p) => p.isFeatured || p.isCollection);
   }, [products]);
 
-  // Selected product object for Detail view
-  const currentProduct = useMemo(() => {
-    if (!selectedProductId) return null;
-    return products.find((p) => p.id === selectedProductId) || null;
-  }, [products, selectedProductId]);
-
-  // Synchronize SEO & OpenGraph / WhatsApp preview with first banner and active view
-  useEffect(() => {
-    if (currentView === 'detail' && currentProduct) {
-      updatePageSEO({
-        title: `${currentProduct.title} | Achados do Dia`,
-        description: currentProduct.description 
-          ? currentProduct.description.slice(0, 160)
-          : `Confira a oferta de ${currentProduct.title} na loja oficial ${currentProduct.store}. Link 100% verificado com desconto!`,
-        image: currentProduct.images?.[0] || '/images/seo.jpg',
-        url: typeof window !== 'undefined' ? `${window.location.origin}/produto/${encodeURIComponent(currentProduct.id)}` : ''
-      }, currentProduct);
-    } else {
-      // Home / Catalog view: Use siteConfig.seo custom image or fallback to /images/seo.jpg
-      const activeBanners = banners.filter((b) => b.isActive);
-      const firstBanner = activeBanners[0] || banners[0];
-      const seoImage = siteConfig.seo?.ogImageUrl || '/images/seo.jpg';
-      const seoTitle = siteConfig.seo?.ogTitle || 'Achados do Dia – Melhores Ofertas, Cupons e Achadinhos da Internet';
-      const seoDesc = siteConfig.seo?.ogDescription || 'Encontre os melhores achadinhos virais, cupons de desconto e promoções oficiais da Shopee, Mercado Livre, Amazon e Shein com links 100% verificados e seguros.';
-
-      updatePageSEO({
-        title: seoTitle,
-        description: seoDesc,
-        image: seoImage,
-        url: typeof window !== 'undefined' ? window.location.origin : ''
-      }, null);
-    }
-  }, [currentView, currentProduct, banners, siteConfig]);
-
-  useEffect(() => {
-    if (currentView === 'admin') return;
-    trackPageView(window.location.pathname, document.title);
-  }, [currentView, selectedProductId]);
-
   const hasActiveFilters = Boolean(searchQuery || selectedCategory || selectedStore || selectedBadge || onlyFeatured);
 
   const clearAllFilters = () => {
@@ -325,23 +163,8 @@ export default function App() {
   const sectionPaddingClass = 'max-w-7xl mx-auto px-3.5 sm:px-6';
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F8F9FA] text-slate-800 antialiased">
-      {/* Global Navbar */}
-      <Navbar
-        onGoHome={handleGoHome}
-        onOpenAdmin={handleOpenAdmin}
-        isAdminActive={currentView === 'admin'}
-        totalProductsCount={products.length}
-      />
-
-      <main className="flex-1">
-        <h1 className="sr-only">
-          Achados do Dia – Melhores Ofertas, Cupons e Achadinhos da Internet
-        </h1>
-
-        {/* VIEW 1: HOME PAGE (Catalog + Prominent Categories) */}
-        {currentView === 'home' && (
-          <div>
+    <div>
+      <h1 className="sr-only">Achados do Dia – Melhores Ofertas, Cupons e Achadinhos da Internet</h1>
             {/* 3 Banners Section right at the top (where the text 'Ofertas do Dia para Facilitar a Sua Vida' was) */}
             <BannerSlider
               banners={banners}
@@ -504,47 +327,6 @@ export default function App() {
                 whatsappNumber={siteConfig.whatsappNumber}
               />
             )}
-          </div>
-        )}
-
-        {/* VIEW 2: PRODUCT DETAIL PAGE */}
-        {currentView === 'detail' && currentProduct && (
-          <ProductDetail
-            product={currentProduct}
-            allProducts={products}
-            onBack={handleGoHome}
-            onSelectRelated={handleOpenProduct}
-            onShowToast={showToast}
-          />
-        )}
-
-        {/* VIEW 3: ADMIN PANEL */}
-        {currentView === 'admin' && (
-          <Suspense fallback={<div className="p-10 text-center text-sm text-slate-500">Carregando painel...</div>}>
-          <AdminPanel
-            products={products}
-            categories={categories}
-            onRefreshData={refreshData}
-            onCloseAdmin={handleGoHome}
-            onShowToast={showToast}
-            onViewProduct={handleOpenProduct}
-          />
-          </Suspense>
-        )}
-      </main>
-
-      {/* Global Footer */}
-      <Footer
-        onGoHome={handleGoHome}
-        onOpenAdmin={handleOpenAdmin}
-        onSelectCategory={(catName) => {
-          setSelectedCategory(catName);
-          handleGoHome();
-        }}
-      />
-
-      {/* Global Notification Toast */}
-      <Toast message={toastMessage} onClose={() => setToastMessage(null)} />
     </div>
   );
 }
