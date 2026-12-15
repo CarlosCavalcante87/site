@@ -220,6 +220,7 @@ import {
   registerAdminInFirestore,
   updateFirebaseAdminPassword,
   sendFirebasePasswordReset,
+  getPasswordResetErrorMessage,
   getCurrentAuthUser,
   onAuthUserChanged,
 } from '../services/authService';
@@ -599,6 +600,22 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
             // Local & Cloud Firestore validation is already verified!
           }
         } else {
+          const authCode = (authErr as { code?: string })?.code || '';
+          console.warn('Falha no login do Firebase Auth:', authErr);
+          const CONFIG_ERRORS = [
+            'auth/operation-not-allowed',
+            'auth/network-request-failed',
+            'auth/invalid-api-key',
+            'auth/api-key-not-valid.-please-pass-a-valid-api-key.',
+            'auth/unauthorized-domain',
+            'auth/user-disabled',
+            'auth/internal-error',
+          ];
+          if (CONFIG_ERRORS.includes(authCode)) {
+            // Problema de configuração/rede, não de senha: não conta como tentativa falha.
+            setLoginError(`${getFriendlyAuthErrorMessage(authCode)} (${authCode})`);
+            return;
+          }
           const lockRes = recordFailedAttempt(loginUser);
           setLockout(lockRes);
           setSecurityLogs(getSecurityLogs());
@@ -719,15 +736,12 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     try {
       await sendFirebasePasswordReset(targetEmail);
       setForgotSuccess(
-        `Link de redefinição enviado com sucesso para ${targetEmail}! Verifique sua Caixa de Entrada e também a pasta de Lixo Eletrônico / Spam.`
+        `Pedido enviado para ${targetEmail}. Se existir uma conta de e-mail e senha para este endereço, o link chega em alguns minutos (confira também Spam e Promoções). Se não chegar, entre com o Google ou confira em Firebase Console > Authentication > Users se esta conta existe.`
       );
       addSecurityLog('CONFIG_CHANGED', `Solicitação de redefinição de senha enviada para (${targetEmail}).`, 'info');
     } catch (err: unknown) {
-      const code = (err as { code?: string })?.code;
-      setForgotError(
-        getFriendlyAuthErrorMessage(code || '') ||
-          'Não foi possível enviar o e-mail de recuperação. Verifique sua conexão e tente novamente.'
-      );
+      console.warn('Falha ao enviar e-mail de redefinição:', err);
+      setForgotError(getPasswordResetErrorMessage(err));
     } finally {
       setForgotLoading(false);
     }
@@ -1757,7 +1771,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-800 flex items-start gap-2">
                   <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
                   <div>
-                    <span className="font-bold block mb-1">E-mail enviado!</span>
+                    <span className="font-bold block mb-1">Pedido enviado</span>
                     <span>{forgotSuccess}</span>
                     <p className="text-[10px] text-emerald-700 mt-2 font-medium">
                       💡 <strong>Dica importante:</strong> Verifique tanto a Caixa de Entrada quanto as pastas de <em>Spam / Lixo Eletrônico</em> e <em>Promoções</em>.

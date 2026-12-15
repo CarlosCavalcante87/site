@@ -79,6 +79,22 @@ export function getFriendlyAuthErrorMessage(errorCode: string): string {
       return 'Falha na conexão de rede. Verifique sua conexão com a internet.';
     case 'auth/requires-recent-login':
       return 'Por motivos de segurança, saia do painel e faça login novamente para alterar sua senha.';
+    case 'auth/operation-not-allowed':
+      return 'O login por e-mail e senha está desativado no Firebase. Ative em Firebase Console > Authentication > Sign-in method > E-mail/senha (ou o provedor Google, se for entrar com o Google).';
+    case 'auth/unauthorized-domain':
+      return 'Este domínio não está autorizado no Firebase. Adicione-o em Firebase Console > Authentication > Settings > Authorized domains.';
+    case 'auth/popup-blocked':
+      return 'O navegador bloqueou a janela de login do Google. Libere pop-ups para este site e tente novamente.';
+    case 'auth/popup-closed-by-user':
+    case 'auth/cancelled-popup-request':
+      return 'A janela de login do Google foi fechada antes de concluir. Tente novamente.';
+    case 'auth/user-disabled':
+      return 'Esta conta está desativada no Firebase Authentication.';
+    case 'auth/missing-email':
+      return 'Informe o e-mail do administrador.';
+    case 'auth/invalid-api-key':
+    case 'auth/api-key-not-valid.-please-pass-a-valid-api-key.':
+      return 'A chave de API do Firebase é inválida ou está restrita para este domínio. Confira firebase-applet-config.json e as restrições da chave no Google Cloud.';
     default:
       return 'Ocorreu um erro na autenticação. Tente novamente.';
   }
@@ -187,7 +203,11 @@ export async function updateFirebaseAdminPassword(
 
 /**
  * Sends a password reset email via Firebase Auth.
- * Normalizes input, ensures user account exists to avoid silent drops due to email enumeration protection, and dispatches the reset link.
+ *
+ * Atenção: com a "proteção contra enumeração de e-mails" ativa (padrão em projetos novos),
+ * o Firebase responde sucesso mesmo quando NÃO existe conta de e-mail/senha para o endereço,
+ * e nesse caso nenhum e-mail é enviado. Por isso a interface não deve prometer entrega.
+ * Os erros são repassados com o `code` original para a tela poder explicar o motivo real.
  */
 export async function sendFirebasePasswordReset(emailOrUser?: string): Promise<string> {
   const targetEmail = (emailOrUser && emailOrUser.trim())
@@ -195,18 +215,48 @@ export async function sendFirebasePasswordReset(emailOrUser?: string): Promise<s
     : OWNER_RECOVERY_EMAIL;
 
   // Segurança: NUNCA criar conta com senha padrão. Apenas envia o e-mail de redefinição.
-  try {
-    await sendPasswordResetEmail(auth, targetEmail);
-    return targetEmail;
-  } catch (err: unknown) {
-    const code = (err as { code?: string })?.code;
-    if (code === 'auth/user-not-found') {
-      throw new Error(
-        'Não existe conta de e-mail e senha para este endereço no Firebase. Entre com o Google ou crie o usuário em Firebase Console > Authentication.'
-      );
-    }
-    throw err;
+  await sendPasswordResetEmail(auth, targetEmail);
+  return targetEmail;
+}
+
+/**
+ * Mensagem de erro específica para o fluxo "Esqueci a senha".
+ * Inclui o código do Firebase no final para facilitar o diagnóstico.
+ */
+export function getPasswordResetErrorMessage(err: unknown): string {
+  const code = (err as { code?: string })?.code || '';
+  let message: string;
+  switch (code) {
+    case 'auth/user-not-found':
+      message =
+        'Não existe conta de e-mail e senha para este endereço no Firebase. Entre com o Google ou crie o usuário em Firebase Console > Authentication > Users.';
+      break;
+    case 'auth/invalid-email':
+    case 'auth/missing-email':
+      message = 'E-mail inválido. Confira o endereço digitado.';
+      break;
+    case 'auth/too-many-requests':
+      message = 'Muitos pedidos em sequência. Aguarde alguns minutos antes de pedir outro link.';
+      break;
+    case 'auth/network-request-failed':
+      message = 'Falha de rede ao falar com o Firebase. Verifique a conexão e tente novamente.';
+      break;
+    case 'auth/operation-not-allowed':
+      message =
+        'O provedor E-mail/senha está desativado no Firebase. Ative em Firebase Console > Authentication > Sign-in method.';
+      break;
+    case 'auth/unauthorized-continue-uri':
+    case 'auth/invalid-continue-uri':
+      message = 'O domínio do site não está autorizado no Firebase (Authentication > Settings > Authorized domains).';
+      break;
+    case 'auth/invalid-api-key':
+    case 'auth/api-key-not-valid.-please-pass-a-valid-api-key.':
+      message = 'A chave de API do Firebase é inválida ou está restrita para este domínio.';
+      break;
+    default:
+      message = 'Não foi possível enviar o e-mail de recuperação. Tente novamente em instantes.';
   }
+  return code ? `${message} (${code})` : message;
 }
 
 /**
