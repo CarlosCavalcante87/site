@@ -21,8 +21,9 @@ export const ProductCard: React.FC<ProductCardProps> = ({
   isTopFeaturedArea = false,
 }) => {
   const storeConfig = STORE_CONFIG[product.store] || STORE_CONFIG.Outro;
-  const fallbackImage = 'https://images.unsplash.com/photo-1584992236310-6edddc08acff?auto=format&fit=crop&w=800&q=80';
-  const mainImage = product.images?.[0]?.trim() || fallbackImage;
+  // Sem foto genérica de reserva: sem foto (ou com foto quebrada) o card mostra
+  // a logo da loja (StoreImagePlaceholder), nunca uma foto aleatória.
+  const mainImage = product.images?.[0]?.trim() || null;
   const secondaryImage = (product.images && product.images.length > 1 && product.images[1]?.trim() && product.images[1].trim() !== mainImage)
     ? product.images[1].trim()
     : null;
@@ -34,12 +35,14 @@ export const ProductCard: React.FC<ProductCardProps> = ({
   const parsedReviewCount = product.reviewCount != null && !isNaN(Number(product.reviewCount)) && Number(product.reviewCount) > 0 ? Number(product.reviewCount) : null;
 
   const [mainImageLoaded, setMainImageLoaded] = useState(false);
+  const [mainImageFailed, setMainImageFailed] = useState(false);
   const [secondaryImageLoaded, setSecondaryImageLoaded] = useState(false);
   const mainImgRef = useRef<HTMLImageElement | null>(null);
   const secondaryImgRef = useRef<HTMLImageElement | null>(null);
 
   useEffect(() => {
     setMainImageLoaded(false);
+    setMainImageFailed(false);
     if (mainImgRef.current?.complete && mainImgRef.current.naturalWidth > 0) {
       setMainImageLoaded(true);
     }
@@ -82,40 +85,37 @@ export const ProductCard: React.FC<ProductCardProps> = ({
       >
       {/* Image Area with Store & Status Badges */}
       <div className="relative aspect-4/3 bg-slate-100 overflow-hidden">
-        {/* Store Logo Preview while loading or if image fails */}
-        {!mainImageLoaded && <StoreImagePlaceholder store={product.store} />}
+        {/* Logo da loja enquanto a foto carrega, quando não há foto ou quando a foto falha */}
+        {(!mainImage || mainImageFailed || !mainImageLoaded) && (
+          <StoreImagePlaceholder store={product.store} />
+        )}
 
         {/* Primary Image */}
-        <div
-          className={`w-full h-full transition-opacity duration-300 ease-out ${
-            mainImageLoaded ? 'opacity-100' : 'opacity-0'
-          }`}
-        >
-          <img
-            ref={mainImgRef}
-            src={mainImage}
-            alt={product.title}
-            referrerPolicy="no-referrer"
-            decoding="async"
-            className={`w-full h-full object-cover transition-all duration-500 ease-out ${
-              secondaryImage && secondaryImageLoaded
-                ? 'group-hover:opacity-0 group-hover:scale-105'
-                : 'group-hover:scale-105'
+        {mainImage && !mainImageFailed && (
+          <div
+            className={`w-full h-full transition-opacity duration-300 ease-out ${
+              mainImageLoaded ? 'opacity-100' : 'opacity-0'
             }`}
-            onLoad={() => setMainImageLoaded(true)}
-            onError={(e) => {
-              const target = e.currentTarget;
-              if (!target.dataset.fallbackApplied) {
-                target.dataset.fallbackApplied = '1';
+          >
+            <img
+              ref={mainImgRef}
+              src={mainImage}
+              alt={product.title}
+              referrerPolicy="no-referrer"
+              decoding="async"
+              className={`w-full h-full object-cover transition-all duration-500 ease-out ${
+                secondaryImage && secondaryImageLoaded
+                  ? 'group-hover:opacity-0 group-hover:scale-105'
+                  : 'group-hover:scale-105'
+              }`}
+              onLoad={() => setMainImageLoaded(true)}
+              onError={() => {
                 setMainImageLoaded(false);
-                target.src = fallbackImage;
-                return;
-              }
-              target.dataset.fallbackApplied = '2';
-              setMainImageLoaded(false);
-            }}
-          />
-        </div>
+                setMainImageFailed(true);
+              }}
+            />
+          </div>
+        )}
 
         {/* Secondary Image on Hover (if available) */}
         {secondaryImage && (

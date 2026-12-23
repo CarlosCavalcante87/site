@@ -24,9 +24,8 @@ import { StoreLogo, StoreImagePlaceholder } from './StoreLogo';
 import { WhatsAppIcon } from './WhatsAppButton';
 import { PriceHistoryChart } from './PriceHistoryChart';
 
-const FALLBACK_PRODUCT_IMAGE =
-  'https://images.unsplash.com/photo-1584992236310-6edddc08acff?auto=format&fit=crop&w=800&q=80';
-
+// Sem foto genérica de reserva: sem foto (ou com foto quebrada) mostra a logo
+// da loja (StoreImagePlaceholder), nunca uma foto aleatória.
 const StoreThumbImage: React.FC<{
   src: string;
   alt: string;
@@ -34,11 +33,13 @@ const StoreThumbImage: React.FC<{
   className?: string;
 }> = ({ src, alt, store, className = 'w-full h-full object-cover' }) => {
   const [loaded, setLoaded] = useState(false);
+  const [failed, setFailed] = useState(false);
   const imgRef = useRef<HTMLImageElement | null>(null);
-  const resolvedSrc = src?.trim() || FALLBACK_PRODUCT_IMAGE;
+  const resolvedSrc = src?.trim() || null;
 
   useEffect(() => {
     setLoaded(false);
+    setFailed(false);
     if (imgRef.current?.complete && imgRef.current.naturalWidth > 0) {
       setLoaded(true);
     }
@@ -46,27 +47,22 @@ const StoreThumbImage: React.FC<{
 
   return (
     <div className="relative w-full h-full bg-slate-100 overflow-hidden">
-      {!loaded && <StoreImagePlaceholder store={store} compact />}
-      <img
-        ref={imgRef}
-        src={resolvedSrc}
-        alt={alt}
-        referrerPolicy="no-referrer"
-        decoding="async"
-        className={`${className} transition-opacity duration-300 ${loaded ? 'opacity-100' : 'opacity-0'}`}
-        onLoad={() => setLoaded(true)}
-        onError={(e) => {
-          const target = e.currentTarget;
-          if (!target.dataset.fallbackApplied) {
-            target.dataset.fallbackApplied = '1';
+      {(!resolvedSrc || failed || !loaded) && <StoreImagePlaceholder store={store} compact />}
+      {resolvedSrc && !failed && (
+        <img
+          ref={imgRef}
+          src={resolvedSrc}
+          alt={alt}
+          referrerPolicy="no-referrer"
+          decoding="async"
+          className={`${className} transition-opacity duration-300 ${loaded ? 'opacity-100' : 'opacity-0'}`}
+          onLoad={() => setLoaded(true)}
+          onError={() => {
             setLoaded(false);
-            target.src = FALLBACK_PRODUCT_IMAGE;
-            return;
-          }
-          target.dataset.fallbackApplied = '2';
-          setLoaded(false);
-        }}
-      />
+            setFailed(true);
+          }}
+        />
+      )}
     </div>
   );
 };
@@ -103,23 +99,25 @@ export const ProductDetail: React.FC<ProductDetailProps> = ({
   }, [product.id]);
 
   const storeConfig = STORE_CONFIG[product.store] || STORE_CONFIG.Outro;
-  const images = product.images && product.images.length > 0
-    ? product.images
-    : [FALLBACK_PRODUCT_IMAGE];
-  const activeImage = images[selectedImageIndex]?.trim() || images[0]?.trim() || FALLBACK_PRODUCT_IMAGE;
+  const images = (product.images || []).map((img) => img?.trim()).filter(Boolean);
+  const activeImage = images[selectedImageIndex]?.trim() || images[0]?.trim() || null;
+  const [mainImageFailed, setMainImageFailed] = useState(false);
 
   useEffect(() => {
     setMainImageLoaded(false);
+    setMainImageFailed(false);
     if (mainImgRef.current?.complete && mainImgRef.current.naturalWidth > 0) {
       setMainImageLoaded(true);
     }
   }, [activeImage]);
 
   const handleNextPhoto = () => {
+    if (images.length === 0) return;
     setSelectedImageIndex((prev) => (prev + 1) % images.length);
   };
 
   const handlePrevPhoto = () => {
+    if (images.length === 0) return;
     setSelectedImageIndex((prev) => (prev - 1 + images.length) % images.length);
   };
 
@@ -184,7 +182,7 @@ export const ProductDetail: React.FC<ProductDetailProps> = ({
   };
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-4 sm:py-8 pb-24 lg:pb-8">
+    <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-8 pb-24 lg:pb-8">
       {/* Breadcrumb & Back Button */}
       <nav className="flex items-center gap-2 text-xs text-slate-500 mb-4 sm:mb-6 flex-wrap">
         <button
@@ -211,30 +209,27 @@ export const ProductDetail: React.FC<ProductDetailProps> = ({
             onTouchMove={onGalleryTouchMove}
             onTouchEnd={onGalleryTouchEnd}
           >
-            {!mainImageLoaded && <StoreImagePlaceholder store={product.store} />}
-            <img
-              key={activeImage}
-              ref={mainImgRef}
-              src={activeImage}
-              alt={product.title}
-              referrerPolicy="no-referrer"
-              decoding="async"
-              className={`w-full h-full object-cover transition-all duration-300 group-hover:scale-102 ${
-                mainImageLoaded ? 'opacity-100' : 'opacity-0'
-              }`}
-              onLoad={() => setMainImageLoaded(true)}
-              onError={(e) => {
-                const target = e.currentTarget;
-                if (!target.dataset.fallbackApplied) {
-                  target.dataset.fallbackApplied = '1';
+            {(!activeImage || mainImageFailed || !mainImageLoaded) && (
+              <StoreImagePlaceholder store={product.store} />
+            )}
+            {activeImage && !mainImageFailed && (
+              <img
+                key={activeImage}
+                ref={mainImgRef}
+                src={activeImage}
+                alt={product.title}
+                referrerPolicy="no-referrer"
+                decoding="async"
+                className={`w-full h-full object-cover transition-all duration-300 group-hover:scale-102 ${
+                  mainImageLoaded ? 'opacity-100' : 'opacity-0'
+                }`}
+                onLoad={() => setMainImageLoaded(true)}
+                onError={() => {
                   setMainImageLoaded(false);
-                  target.src = FALLBACK_PRODUCT_IMAGE;
-                  return;
-                }
-                target.dataset.fallbackApplied = '2';
-                setMainImageLoaded(false);
-              }}
-            />
+                  setMainImageFailed(true);
+                }}
+              />
+            )}
 
             {/* Store Badge Overlay */}
             <div className="absolute top-3 left-3 sm:top-4 sm:left-4 z-10">
@@ -252,6 +247,7 @@ export const ProductDetail: React.FC<ProductDetailProps> = ({
             </div>
 
             {/* Zoom / Fullscreen Button */}
+            {activeImage && !mainImageFailed && (
             <button
               onClick={() => setIsZoomOpen(true)}
               className="absolute top-3 right-3 sm:top-4 sm:right-4 z-10 w-8 h-8 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl bg-white/90 backdrop-blur-xs text-slate-700 flex items-center justify-center hover:bg-white transition-colors shadow-xs cursor-pointer"
@@ -259,11 +255,14 @@ export const ProductDetail: React.FC<ProductDetailProps> = ({
             >
               <Maximize2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
             </button>
+            )}
 
             {/* Total Photos Badge */}
+            {images.length > 0 && (
             <div className="absolute bottom-3 right-3 sm:bottom-4 sm:right-4 z-10 px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-md sm:rounded-lg bg-slate-900/80 backdrop-blur-xs text-white text-[11px] sm:text-xs font-medium">
               Foto {selectedImageIndex + 1} de {images.length}
             </div>
+            )}
           </div>
 
           {/* Thumbnails row if more than 1 image */}
@@ -571,7 +570,7 @@ export const ProductDetail: React.FC<ProductDetailProps> = ({
       </div>
 
       {/* Fullscreen Photo Modal */}
-      {isZoomOpen && (
+      {isZoomOpen && activeImage && (
         <div 
           className="fixed inset-0 z-50 bg-black/90 backdrop-blur-md flex items-center justify-center p-4"
           onClick={() => setIsZoomOpen(false)}

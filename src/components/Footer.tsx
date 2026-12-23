@@ -23,7 +23,7 @@ export const Footer: React.FC<FooterProps> = ({
 
   return (
     <footer className="bg-white border-t border-slate-200 mt-16 text-slate-600">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10">
+      <div className="max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-8 py-10">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-start">
           {/* Col 1: Brand & Key Guarantees */}
           <div className="md:col-span-7">

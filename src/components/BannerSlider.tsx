@@ -110,11 +110,11 @@ export const BannerSlider: React.FC<BannerSliderProps> = ({
   };
 
   return (
-    <section className="max-w-7xl mx-auto px-3 sm:px-6 pt-3 sm:pt-4 pb-2">
+    <section className="max-w-[1920px] mx-auto px-3 sm:px-6 lg:px-8 pt-3 sm:pt-4 pb-2">
       {/* Banner puro sem textos e com suporte a clique e swipe */}
       <div 
         onClick={handleBannerClick}
-        className={`relative overflow-hidden rounded-2xl sm:rounded-3xl bg-slate-100 shadow-sm group h-[168px] xs:h-[204px] sm:h-[264px] md:h-[324px] lg:h-[360px] border border-slate-200/80 select-none ${
+        className={`relative overflow-hidden rounded-2xl sm:rounded-3xl bg-slate-100 shadow-sm group h-[168px] xs:h-[204px] sm:h-[264px] md:h-[324px] lg:h-[360px] xl:h-[400px] border border-slate-200/80 select-none ${
           isClickable ? 'cursor-pointer' : ''
         }`}
         onMouseEnter={() => setIsHovered(true)}

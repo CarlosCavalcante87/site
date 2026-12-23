@@ -225,8 +225,7 @@ Com bateria interna recarregável com autonomia de até 90 dias com uso familiar
     affiliateUrl: 'https://mercadolivre.com.br',
     category: 'Cozinha & Casa',
     images: [
-      '/images/kit_potes_hermeticos_1790120605012.jpg',
-      'https://images.unsplash.com/photo-1584992236310-6edddc08acff?auto=format&fit=crop&w=800&q=80'
+      '/images/kit_potes_hermeticos_1790120605012.jpg'
     ],
     description: `Transforme seus armários e gavetas de mantimentos com o conjunto de potes herméticos em vidro borossilicato de alta resistência e tampas ecológicas em bambu maciço antibacteriano.
 
@@ -259,7 +258,6 @@ O vidro transparente cristalino facilita a identificação imediata do conteúdo
     affiliateUrl: 'https://shopee.com.br',
     category: 'Utilidades Incríveis',
     images: [
-      'https://images.unsplash.com/photo-1584992236310-6edddc08acff?auto=format&fit=crop&w=800&q=80',
       'https://images.unsplash.com/photo-1556911220-e15b29be8c8f?auto=format&fit=crop&w=800&q=80'
     ],
     description: `Nunca mais deixe batatas fritas, biscoitos ou cereais murcharem por ficarem abertos no pacote! O Mini Selador Térmico 2 em 1 utiliza aquecimento instantâneo em micropulsos para refazer a selagem hermética original de sacos plásticos e embalagens metalizadas.

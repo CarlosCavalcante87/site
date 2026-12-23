@@ -82,7 +82,7 @@ export const BottomCtaBanner: React.FC<BottomCtaBannerProps> = ({
   const hasGroupUrl = Boolean(groupUrl);
 
   return (
-    <div className={`w-full max-w-7xl mx-auto px-3 sm:px-6 my-8 sm:my-12 ${className}`}>
+    <div className={`w-full max-w-[1920px] mx-auto px-3 sm:px-6 lg:px-8 my-8 sm:my-12 ${className}`}>
       <section 
         aria-label="Chamada Especial WhatsApp"
         className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-900 via-emerald-950 to-slate-950 border-2 border-emerald-500/30 shadow-2xl shadow-emerald-950/40 p-6 sm:p-10 text-white"
