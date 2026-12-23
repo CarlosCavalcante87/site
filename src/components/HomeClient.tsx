@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
-import { Sparkles, PackageOpen, X, ShoppingBag, Star } from 'lucide-react';
+import { Sparkles, PackageOpen, X, ShoppingBag, Star, Layers } from 'lucide-react';
 import type { Product, Category, SortOption, Banner, SiteConfig } from '../types';
 import { trackProductClick, trackProductView } from '../services/storage';
 import {
@@ -69,9 +69,10 @@ export function HomeClient({ initialProducts, initialBanners, initialSiteConfig 
     showToast(`Redirecionando para ${product.store}...`);
   };
 
-  // Filtered & Sorted Products
+  // Filtered & Sorted Products — o catálogo principal só tem produtos;
+  // as coleções/vitrines ficam na seção própria e não se repetem aqui.
   const filteredProducts = useMemo(() => {
-    let result = [...products];
+    let result = [...products].filter((p) => !p.isCollection);
 
     // Filter by Search Query
     if (searchQuery.trim()) {
@@ -138,10 +139,36 @@ export function HomeClient({ initialProducts, initialBanners, initialSiteConfig 
     return result;
   }, [products, searchQuery, selectedCategory, selectedStore, selectedBadge, onlyFeatured, sortBy]);
 
-  // Achadinhos marcados no Admin como Destaque ou Coleção / Vitrine
+  // Destaque: só produtos marcados como Destaque (sem coleções)
   const featuredProducts = useMemo(() => {
-    return products.filter((p) => p.isFeatured || p.isCollection);
+    return products.filter((p) => p.isFeatured && !p.isCollection);
   }, [products]);
+
+  // Coleções / Vitrines: só os itens marcados como Coleção
+  const collectionProducts = useMemo(() => {
+    return products.filter((p) => p.isCollection);
+  }, [products]);
+
+  // Coleções que combinam com a busca / filtros ativos
+  const filteredCollections = useMemo(() => {
+    let result = [...collectionProducts];
+    if (searchQuery.trim()) {
+      const q = searchQuery.toLowerCase().trim();
+      result = result.filter(
+        (p) =>
+          p.title.toLowerCase().includes(q) ||
+          p.category.toLowerCase().includes(q) ||
+          p.store.toLowerCase().includes(q)
+      );
+    }
+    if (selectedCategory) {
+      result = result.filter((p) => p.category === selectedCategory);
+    }
+    if (selectedStore) {
+      result = result.filter((p) => p.store === selectedStore);
+    }
+    return result;
+  }, [collectionProducts, searchQuery, selectedCategory, selectedStore]);
 
   const hasActiveFilters = Boolean(searchQuery || selectedCategory || selectedStore || selectedBadge || onlyFeatured);
 
@@ -157,9 +184,11 @@ export function HomeClient({ initialProducts, initialBanners, initialSiteConfig 
   // Mobile Grid Classes:
   // - Destaques & Coleções (top section): 2 cards per row on mobile
   // - Catálogo principal (below): 1 card per row on mobile
-  const featuredGridClass = 'grid grid-cols-2 md:grid-cols-2 lg:grid-cols-4 xl:grid-cols-4 2xl:grid-cols-5 gap-2 sm:gap-6';
+  // No PC, no máximo 4 itens por linha, mesmo com a tela larga;
+  // os cards ficam mais largos em vez de caber um 5º por linha.
+  const featuredGridClass = 'grid grid-cols-2 md:grid-cols-2 lg:grid-cols-4 xl:grid-cols-4 gap-2 sm:gap-6';
   const featuredSectionPaddingClass = 'max-w-[1920px] mx-auto px-2 sm:px-6 lg:px-8';
-  const productsGridClass = 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 xl:grid-cols-4 2xl:grid-cols-5 gap-4 sm:gap-6';
+  const productsGridClass = 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 xl:grid-cols-4 gap-4 sm:gap-6';
   const sectionPaddingClass = 'max-w-[1920px] mx-auto px-3.5 sm:px-6 lg:px-8';
 
   return (
@@ -239,6 +268,59 @@ export function HomeClient({ initialProducts, initialBanners, initialSiteConfig 
                         onOpenProduct={handleOpenProduct}
                         onDirectStoreClick={handleDirectStoreClick}
                         isTopFeaturedArea={true}
+                      />
+                    ))}
+                  </div>
+                </div>
+              </section>
+            )}
+
+            {/* SEÇÃO EXCLUSIVA: COLEÇÕES / VITRINES (listas, não produtos avulsos) */}
+            {filteredCollections.length > 0 && !onlyFeatured && !selectedBadge && (
+              <section className={`${featuredSectionPaddingClass} pt-4 sm:pt-6 pb-2`}>
+                <div className="relative overflow-hidden bg-gradient-to-br from-indigo-500/15 via-purple-500/10 to-indigo-50/60 rounded-2.5xl sm:rounded-3xl border-2 border-indigo-400 p-3 sm:p-7 shadow-xl shadow-indigo-500/15 ring-2 ring-indigo-300/40">
+                  {/* Decorative ambient radial glows */}
+                  <div className="absolute -top-24 -right-24 w-80 h-80 bg-gradient-to-br from-indigo-400/35 to-purple-500/25 rounded-full blur-3xl pointer-events-none -z-10" />
+                  <div className="absolute -bottom-24 -left-24 w-80 h-80 bg-gradient-to-tr from-purple-400/25 to-indigo-300/20 rounded-full blur-3xl pointer-events-none -z-10" />
+
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6 relative z-10">
+                    <div className="flex items-center gap-3">
+                      <div className="relative">
+                        <div className="absolute -inset-1 bg-gradient-to-r from-indigo-400 via-purple-500 to-indigo-500 rounded-2xl blur-xs opacity-75 animate-pulse" />
+                        <div className="relative w-12 h-12 rounded-2xl bg-gradient-to-tr from-indigo-500 to-purple-600 text-white flex items-center justify-center shadow-lg shadow-indigo-500/40">
+                          <Layers className="w-6 h-6 text-indigo-100" />
+                        </div>
+                      </div>
+                      <div>
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <h2 className="text-lg sm:text-2xl font-black text-slate-900 tracking-tight flex items-center gap-1.5">
+                            Coleções e Vitrines
+                          </h2>
+                          <span className="inline-flex px-3 py-1 rounded-full bg-gradient-to-r from-indigo-500 via-purple-500 to-indigo-600 text-white text-[11px] sm:text-xs font-black uppercase tracking-wider shadow-md shadow-indigo-500/35 ring-2 ring-indigo-300/60">
+                            Listas prontas
+                          </span>
+                        </div>
+                        <p className="text-xs sm:text-sm text-slate-700 font-medium mt-0.5">
+                          Listas por tema — abra uma vitrine e veja todas as ofertas dela
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs font-black text-indigo-950 bg-gradient-to-r from-indigo-200 via-indigo-100 to-purple-100 px-3.5 py-2 rounded-xl flex items-center gap-2 border border-indigo-300 shadow-sm">
+                        <Layers className="w-4 h-4 text-indigo-600" />
+                        <span>{filteredCollections.length} {filteredCollections.length === 1 ? 'vitrine' : 'vitrines'}</span>
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className={`${featuredGridClass} relative z-10`}>
+                    {filteredCollections.map((product) => (
+                      <ProductCard
+                        key={`collection-area-${product.id}`}
+                        product={product}
+                        onOpenProduct={handleOpenProduct}
+                        onDirectStoreClick={handleDirectStoreClick}
                       />
                     ))}
                   </div>
