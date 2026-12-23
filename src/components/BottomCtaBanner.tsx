@@ -142,12 +142,12 @@ export const BottomCtaBanner: React.FC<BottomCtaBannerProps> = ({
               <button
                 type="button"
                 onClick={handleOpenDirect}
-                className="w-full py-3.5 px-6 rounded-2xl bg-gradient-to-r from-emerald-500 via-teal-500 to-emerald-600 hover:from-emerald-600 hover:to-teal-600 text-white font-extrabold text-sm sm:text-base flex items-center justify-center gap-3 shadow-lg shadow-emerald-500/30 hover:shadow-emerald-500/45 transition-all transform active:scale-98 cursor-pointer group"
+                className="w-full py-3.5 px-4 sm:px-6 rounded-2xl bg-gradient-to-r from-emerald-500 via-teal-500 to-emerald-600 hover:from-emerald-600 hover:to-teal-600 text-white font-extrabold text-sm sm:text-base flex items-center justify-center gap-3 shadow-lg shadow-emerald-500/30 hover:shadow-emerald-500/45 transition-all transform active:scale-98 cursor-pointer group"
               >
                 <div className="w-6 h-6 rounded-full bg-white/20 flex items-center justify-center shrink-0">
                   <WhatsAppIcon className="w-4 h-4 fill-white animate-icon-pulse" />
                 </div>
-                <span className="truncate">{config.buttonText || 'Pedir Oferta sem Custo no WhatsApp'}</span>
+                <span className="whitespace-normal text-center leading-snug">{config.buttonText || 'Pedir Oferta sem Custo no WhatsApp'}</span>
                 <ArrowRight className="w-4 h-4 text-emerald-200 group-hover:translate-x-1 transition-transform shrink-0" />
               </button>
             )}
@@ -156,12 +156,12 @@ export const BottomCtaBanner: React.FC<BottomCtaBannerProps> = ({
               <button
                 type="button"
                 onClick={handleOpenGroup}
-                className="w-full py-3.5 px-6 rounded-2xl bg-gradient-to-r from-emerald-500 via-teal-500 to-emerald-600 hover:from-emerald-600 hover:to-teal-600 text-white font-extrabold text-sm sm:text-base flex items-center justify-center gap-3 shadow-lg shadow-emerald-500/30 hover:shadow-emerald-500/45 transition-all transform active:scale-98 cursor-pointer group"
+                className="w-full py-3.5 px-4 sm:px-6 rounded-2xl bg-gradient-to-r from-emerald-500 via-teal-500 to-emerald-600 hover:from-emerald-600 hover:to-teal-600 text-white font-extrabold text-sm sm:text-base flex items-center justify-center gap-3 shadow-lg shadow-emerald-500/30 hover:shadow-emerald-500/45 transition-all transform active:scale-98 cursor-pointer group"
               >
                 <div className="w-6 h-6 rounded-full bg-white/20 flex items-center justify-center shrink-0">
                   <Users className="w-4 h-4 text-white" />
                 </div>
-                <span className="truncate">{config.buttonText || 'Entrar no Grupo VIP do WhatsApp'}</span>
+                <span className="whitespace-normal text-center leading-snug">{config.buttonText || 'Entrar no Grupo VIP do WhatsApp'}</span>
                 <ExternalLink className="w-4 h-4 text-emerald-200 group-hover:scale-110 transition-transform shrink-0" />
               </button>
             )}
@@ -170,9 +170,9 @@ export const BottomCtaBanner: React.FC<BottomCtaBannerProps> = ({
               <button
                 type="button"
                 onClick={handleOpenCustom}
-                className="w-full py-3.5 px-6 rounded-2xl bg-gradient-to-r from-emerald-500 via-teal-500 to-emerald-600 hover:from-emerald-600 hover:to-teal-600 text-white font-extrabold text-sm sm:text-base flex items-center justify-center gap-3 shadow-lg shadow-emerald-500/30 hover:shadow-emerald-500/45 transition-all transform active:scale-98 cursor-pointer group"
+                className="w-full py-3.5 px-4 sm:px-6 rounded-2xl bg-gradient-to-r from-emerald-500 via-teal-500 to-emerald-600 hover:from-emerald-600 hover:to-teal-600 text-white font-extrabold text-sm sm:text-base flex items-center justify-center gap-3 shadow-lg shadow-emerald-500/30 hover:shadow-emerald-500/45 transition-all transform active:scale-98 cursor-pointer group"
               >
-                <span className="truncate">{config.buttonText || 'Abrir Link'}</span>
+                <span className="whitespace-normal text-center leading-snug">{config.buttonText || 'Abrir Link'}</span>
                 <ExternalLink className="w-4 h-4 text-emerald-200 group-hover:scale-110 transition-transform shrink-0" />
               </button>
             )}
@@ -182,12 +182,12 @@ export const BottomCtaBanner: React.FC<BottomCtaBannerProps> = ({
                 <button
                   type="button"
                   onClick={handleOpenDirect}
-                  className="w-full py-3.5 px-6 rounded-2xl bg-gradient-to-r from-emerald-500 via-teal-500 to-emerald-600 hover:from-emerald-600 hover:to-teal-600 text-white font-extrabold text-sm sm:text-base flex items-center justify-center gap-3 shadow-lg shadow-emerald-500/30 hover:shadow-emerald-500/45 transition-all transform active:scale-98 cursor-pointer group"
+                  className="w-full py-3.5 px-4 sm:px-6 rounded-2xl bg-gradient-to-r from-emerald-500 via-teal-500 to-emerald-600 hover:from-emerald-600 hover:to-teal-600 text-white font-extrabold text-sm sm:text-base flex items-center justify-center gap-3 shadow-lg shadow-emerald-500/30 hover:shadow-emerald-500/45 transition-all transform active:scale-98 cursor-pointer group"
                 >
                   <div className="w-6 h-6 rounded-full bg-white/20 flex items-center justify-center shrink-0">
                     <WhatsAppIcon className="w-4 h-4 fill-white" />
                   </div>
-                  <span className="truncate">{config.buttonText || 'Pedir Oferta sem Custo'}</span>
+                  <span className="whitespace-normal text-center leading-snug">{config.buttonText || 'Pedir Oferta sem Custo'}</span>
                   <ArrowRight className="w-4 h-4 text-emerald-200 group-hover:translate-x-1 transition-transform shrink-0" />
                 </button>
 
@@ -198,7 +198,7 @@ export const BottomCtaBanner: React.FC<BottomCtaBannerProps> = ({
                     className="w-full py-2.5 px-4 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all cursor-pointer"
                   >
                     <Users className="w-4 h-4 text-emerald-300 shrink-0" />
-                    <span className="truncate">{config.secondaryButtonText || 'Entrar no Grupo VIP'}</span>
+                    <span className="whitespace-normal text-center leading-snug">{config.secondaryButtonText || 'Entrar no Grupo VIP'}</span>
                     <ExternalLink className="w-3.5 h-3.5 text-slate-300 shrink-0" />
                   </button>
                 )}
@@ -213,7 +213,7 @@ export const BottomCtaBanner: React.FC<BottomCtaBannerProps> = ({
                 className="w-full py-2.5 px-4 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all cursor-pointer"
               >
                 <Users className="w-4 h-4 text-emerald-300 shrink-0" />
-                <span className="truncate">{config.secondaryButtonText || 'Entrar no Grupo VIP de Ofertas'}</span>
+                <span className="whitespace-normal text-center leading-snug">{config.secondaryButtonText || 'Entrar no Grupo VIP de Ofertas'}</span>
                 <ExternalLink className="w-3.5 h-3.5 text-slate-300 shrink-0" />
               </button>
             )}
@@ -228,7 +228,7 @@ export const BottomCtaBanner: React.FC<BottomCtaBannerProps> = ({
                 <div className="w-4 h-4 shrink-0 flex items-center justify-center">
                   <WhatsAppIcon className="w-3.5 h-3.5 fill-emerald-300" />
                 </div>
-                <span className="truncate">Pedir Produto Específico no Privado</span>
+                <span className="whitespace-normal text-center leading-snug">Pedir Produto Específico no Privado</span>
               </button>
             )}
 

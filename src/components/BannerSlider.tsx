@@ -114,7 +114,7 @@ export const BannerSlider: React.FC<BannerSliderProps> = ({
       {/* Banner puro sem textos e com suporte a clique e swipe */}
       <div 
         onClick={handleBannerClick}
-        className={`relative overflow-hidden rounded-2xl sm:rounded-3xl bg-slate-100 shadow-sm group h-[168px] xs:h-[204px] sm:h-[264px] md:h-[324px] lg:h-[360px] xl:h-[400px] border border-slate-200/80 select-none ${
+        className={`relative overflow-hidden rounded-2xl sm:rounded-3xl bg-slate-100 shadow-sm group border border-slate-200/80 select-none ${
           isClickable ? 'cursor-pointer' : ''
         }`}
         onMouseEnter={() => setIsHovered(true)}
@@ -138,8 +138,9 @@ export const BannerSlider: React.FC<BannerSliderProps> = ({
           </div>
         )}
 
-        {/* Imagem do Banner em destaque total */}
-        <div className="absolute inset-0 w-full h-full">
+        {/* Imagem do Banner em destaque total — altura segue a proporção
+            da imagem (1400x415), sem cortar o texto da parte de baixo */}
+        <div className="relative w-full">
           <img
             key={currentBanner.id || currentBannerUrl}
             ref={bannerImgRef}
@@ -147,7 +148,7 @@ export const BannerSlider: React.FC<BannerSliderProps> = ({
             alt={currentBanner.title || 'Achados do Dia - Melhores Ofertas e Promoções'}
             fetchPriority={currentIndex === 0 ? 'high' : 'auto'}
             decoding="async"
-            className={`w-full h-full object-cover object-center transition-opacity duration-300 ease-out ${
+            className={`w-full h-auto block transition-opacity duration-300 ease-out ${
               bannerLoaded ? 'opacity-100' : 'opacity-0'
             }`}
             referrerPolicy="no-referrer"
