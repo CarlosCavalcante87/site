@@ -3215,17 +3215,17 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                       const storeConf = STORE_CONFIG[p.store] || STORE_CONFIG.Outro;
                       return (
                         <tr key={p.id} className="hover:bg-slate-50/80 transition-colors">
-                          <td className="py-3 px-4">
-                            <div className="flex items-center gap-3">
+                          <td className="py-4 px-4">
+                            <div className="flex items-center gap-4">
                               <img
                                 src={p.images[0] || 'https://images.unsplash.com/photo-1584992236310-6edddc08acff?auto=format&fit=crop&w=800&q=80'}
                                 alt=""
                                 referrerPolicy="no-referrer"
-                                className="w-12 h-12 rounded-xl object-cover border border-slate-200 shrink-0"
+                                className="w-24 h-24 rounded-xl object-cover border border-slate-200 shrink-0"
                               />
-                              <div className="max-w-xs">
+                              <div className="max-w-sm">
                                 <div className="flex items-center gap-1.5 flex-wrap">
-                                  <p className="font-bold text-slate-900 line-clamp-1">{p.title}</p>
+                                  <p className="font-bold text-sm text-slate-900 line-clamp-2 leading-snug">{p.title}</p>
                                   {p.isCollection && (
                                     <span className="inline-flex items-center px-1.5 py-0.2 rounded text-[10px] font-extrabold bg-indigo-100 text-indigo-800 border border-indigo-200">
                                       📁 Coleção
@@ -3233,7 +3233,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                                   )}
                                 </div>
                                 {(p.price != null || p.originalPrice != null) && (
-                                  <span className="text-[11px] text-emerald-600 font-semibold block leading-tight">
+                                  <span className="text-xs text-emerald-600 font-semibold block leading-tight mt-0.5">
                                     💰 {p.originalPrice != null && <span className="line-through text-slate-400 mr-1">De R$ {p.originalPrice.toFixed(2).replace('.', ',')}</span>}
                                     {p.price != null && <span>{p.originalPrice != null ? 'por ' : ''}R$ {p.price.toFixed(2).replace('.', ',')}</span>}
                                   </span>
@@ -3242,7 +3242,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                                   href={p.affiliateUrl}
                                   target="_blank"
                                   rel="noopener noreferrer"
-                                  className="text-[11px] text-slate-400 hover:text-orange-600 inline-flex items-center gap-1 truncate max-w-[200px]"
+                                  className="text-xs text-slate-400 hover:text-orange-600 inline-flex items-center gap-1 truncate max-w-[240px] mt-0.5"
                                   title={p.affiliateUrl}
                                 >
                                   <span>{p.affiliateUrl}</span>
