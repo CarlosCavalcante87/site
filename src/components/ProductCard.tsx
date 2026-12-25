@@ -1,22 +1,19 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
-import Link from 'next/link';
-import { ExternalLink, Star, ArrowRight, Eye, Check, Layers } from 'lucide-react';
+import { ExternalLink, Star, Eye, Check, Layers } from 'lucide-react';
 import { Product } from '../types';
 import { STORE_CONFIG } from '../services/storage';
 import { StoreLogo, StoreImagePlaceholder } from './StoreLogo';
 
 interface ProductCardProps {
   product: Product;
-  onOpenProduct: (product: Product) => void;
   onDirectStoreClick: (product: Product, e: React.MouseEvent) => void;
   isTopFeaturedArea?: boolean;
 }
 
 export const ProductCard: React.FC<ProductCardProps> = ({
   product,
-  onOpenProduct,
   onDirectStoreClick,
   isTopFeaturedArea = false,
 }) => {
@@ -55,12 +52,10 @@ export const ProductCard: React.FC<ProductCardProps> = ({
     }
   }, [secondaryImage]);
 
+  // Todo clique no card (imagem, título ou botão) vai direto para a loja
+  // parceira — a página de detalhes (/produto/[id]) não é mais usada.
   const handleCardClick = (e: React.MouseEvent) => {
-    if (product.isCollection) {
-      onDirectStoreClick(product, e);
-    } else {
-      onOpenProduct(product);
-    }
+    onDirectStoreClick(product, e);
   };
 
   return (
@@ -292,31 +287,8 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             </a>
           </div>
         ) : (
-          <div
-            className={`pt-2 sm:pt-3 border-t border-slate-100 grid gap-1.5 sm:gap-2.5 ${
-              isTopFeaturedArea ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-2'
-            }`}
-          >
-            {/* Primary View Action */}
-            <Link
-              href={`/produto/${encodeURIComponent(product.id)}`}
-              onClick={(e) => {
-                e.stopPropagation();
-                if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
-                e.preventDefault();
-                onOpenProduct(product);
-              }}
-              className={`no-underline w-full py-2 sm:py-2.5 px-2 sm:px-3 rounded-lg sm:rounded-xl font-bold text-[11px] sm:text-xs md:text-sm flex items-center justify-center gap-1 sm:gap-1.5 transition-all cursor-pointer min-w-0 ${
-                isTopFeaturedArea
-                  ? 'bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white shadow-sm shadow-orange-500/25'
-                  : 'bg-orange-50 hover:bg-orange-100 text-orange-700'
-              }`}
-            >
-              <span className="whitespace-nowrap font-bold">Ver Detalhes</span>
-              <ArrowRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
-            </Link>
-
-            {/* Direct Partner Store Shortcut */}
+          <div className="pt-2 sm:pt-3 border-t border-slate-100">
+            {/* Único botão: vai direto para a loja parceira */}
             <a
               href={product.affiliateUrl}
               target="_blank"
@@ -327,9 +299,9 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                   ? 'bg-slate-900 hover:bg-black text-white hover:ring-2 hover:ring-orange-400'
                   : 'bg-slate-900 hover:bg-slate-800 text-white'
               }`}
-              title={`Atualizar preço direto no site oficial (${product.store})`}
+              title={`Ver detalhes no site oficial (${product.store})`}
             >
-              <span className="whitespace-nowrap font-bold">Atualizar preço</span>
+              <span className="whitespace-nowrap font-bold">Ver detalhes</span>
               <ExternalLink className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-orange-400 shrink-0" />
             </a>
           </div>

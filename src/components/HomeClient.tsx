@@ -1,17 +1,15 @@
 'use client';
 
 import React, { useState, useEffect, useMemo } from 'react';
-import { useRouter } from 'next/navigation';
 import { Sparkles, PackageOpen, X, ShoppingBag, Star, Layers } from 'lucide-react';
 import type { Product, Category, SortOption, Banner, SiteConfig } from '../types';
-import { trackProductClick, trackProductView } from '../services/storage';
+import { trackProductClick } from '../services/storage';
 import {
   subscribeToProducts,
   subscribeToCategories,
   subscribeToBanners,
   subscribeToSiteConfig,
   trackCloudProductClick,
-  trackCloudProductView,
 } from '../services/firebaseService';
 import { BannerSlider } from './BannerSlider';
 import { Hero } from './Hero';
@@ -29,7 +27,6 @@ interface HomeClientProps {
 }
 
 export function HomeClient({ initialProducts, initialBanners, initialSiteConfig }: HomeClientProps) {
-  const router = useRouter();
   const showToast = useToast();
   const [products, setProducts] = useState<Product[]>(initialProducts);
   const [banners, setBanners] = useState<Banner[]>(initialBanners);
@@ -50,12 +47,6 @@ export function HomeClient({ initialProducts, initialBanners, initialSiteConfig 
     const u4 = subscribeToCategories(() => {});
     return () => { u1(); u2(); u3(); u4(); };
   }, []);
-
-  const handleOpenProduct = (product: Product) => {
-    trackProductView(product.id);
-    trackCloudProductView(product.id);
-    router.push(`/produto/${encodeURIComponent(product.id)}`);
-  };
 
   const handleDirectStoreClick = (product: Product, e: React.MouseEvent) => {
     e.stopPropagation();
@@ -265,7 +256,6 @@ export function HomeClient({ initialProducts, initialBanners, initialSiteConfig 
                       <ProductCard
                         key={`featured-area-${product.id}`}
                         product={product}
-                        onOpenProduct={handleOpenProduct}
                         onDirectStoreClick={handleDirectStoreClick}
                         isTopFeaturedArea={true}
                       />
@@ -319,7 +309,6 @@ export function HomeClient({ initialProducts, initialBanners, initialSiteConfig 
                       <ProductCard
                         key={`collection-area-${product.id}`}
                         product={product}
-                        onOpenProduct={handleOpenProduct}
                         onDirectStoreClick={handleDirectStoreClick}
                       />
                     ))}
@@ -394,7 +383,6 @@ export function HomeClient({ initialProducts, initialBanners, initialSiteConfig 
                     <ProductCard
                       key={product.id}
                       product={product}
-                      onOpenProduct={handleOpenProduct}
                       onDirectStoreClick={handleDirectStoreClick}
                     />
                   ))}
